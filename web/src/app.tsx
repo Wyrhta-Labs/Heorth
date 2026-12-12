@@ -8,6 +8,7 @@ import { TOKEN_KEY } from '@/api/client';
 import '@/i18n';
 import AppShell from '@/components/layout/app-shell';
 import UpdateBanner from '@/components/pwa/update-banner';
+import { rootFallbackOptions, routerFallbackOptions, StockNotFound } from '@/components/layout/route-fallback';
 import LoginPage from '@/pages/login';
 import DashboardPage from '@/pages/dashboard';
 import CalendarPage from '@/pages/calendar';
@@ -33,6 +34,7 @@ const queryClient = new QueryClient({
 // than beside <RouterProvider> so it can read the current route (it needs
 // router context to suppress itself on /hearth — see the component for why).
 const rootRoute = createRootRoute({
+  ...rootFallbackOptions,
   component: () => (
     <>
       <UpdateBanner />
@@ -85,7 +87,13 @@ const calendarRoute = createRoute({ getParentRoute: () => authRoute, path: '/cal
 const tasksRoute = createRoute({ getParentRoute: () => authRoute, path: '/tasks', component: TasksPage });
 const mealsRoute = createRoute({ getParentRoute: () => authRoute, path: '/meals', component: MealsPage });
 const feohRoute = createRoute({ getParentRoute: () => authRoute, path: '/feoh', component: FeohPage });
-const householdRoute = createRoute({ getParentRoute: () => authRoute, path: '/household', component: HouseholdPage });
+// Household renders a PageHeader (the h1), so its not-found is the stock paragraph only.
+const householdRoute = createRoute({
+  getParentRoute: () => authRoute,
+  path: '/household',
+  component: HouseholdPage,
+  notFoundComponent: StockNotFound,
+});
 // /household is a layout, not a leaf: it renders the tab strip plus the active
 // tab's route. The index redirects so the URL always names a tab.
 const householdIndexRoute = createRoute({
@@ -117,7 +125,8 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-const router = createRouter({ routeTree });
+// Stock fallback output plus the route's one h1 (see route-fallback.tsx).
+const router = createRouter({ routeTree, ...routerFallbackOptions });
 declare module '@tanstack/react-router' {
   interface Register { router: typeof router; }
 }

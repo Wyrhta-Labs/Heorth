@@ -22,6 +22,9 @@ describe('EventForm attendee round-trip', () => {
     const user = userEvent.setup();
     render(<EventForm onSubmit={onSubmit} onCancel={() => {}} />);
 
+    // The migrated Select and CheckboxRow keep their accessible names.
+    expect(screen.getByRole('combobox', { name: 'Repeats' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'All day' })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Title *'), 'Dentist');
     await user.type(screen.getByLabelText('Start *'), '2026-07-05T09:00');
     await user.type(screen.getByLabelText('End *'), '2026-07-05T10:00');

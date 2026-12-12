@@ -11,7 +11,7 @@ const member = (over: Partial<Member>): Member => ({
 describe('MembersTable', () => {
   it('shows a role dropdown when the caller can manage', () => {
     render(<MembersTable members={[member({})]} canManage onEdit={vi.fn()} onRole={vi.fn()} onDelete={vi.fn()} />);
-    expect(screen.getByRole('combobox')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Role for Ada' })).toBeInTheDocument();
   });
 
   it('shows a read-only role badge when the caller cannot manage', () => {

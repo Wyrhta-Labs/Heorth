@@ -8,6 +8,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 import { retryOf } from '@/lib/query-error';
 import { cn } from '@/lib/utils';
 import { ETHEL_PAGE_SIZE } from '@/lib/constants';
@@ -132,7 +135,14 @@ export default function EthelPage() {
     lastDataUpdatedAt.current = updatedAt;
   }, [assetsQuery.data, assetsQuery.dataUpdatedAt]);
 
-  if (retry) return <ErrorState message={t('common.loadFailed')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('ethel.title')} />
+        <ErrorState message={t('common.loadFailed')} onRetry={retry} />
+      </div>
+    );
+  }
 
   const meta = assetsQuery.data?.meta;
 
@@ -159,13 +169,15 @@ export default function EthelPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('ethel.title')}</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setPlacesOpen(true)}>{t('ethel.places.manage')}</Button>
-          <Button onClick={() => setFormOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('ethel.addAsset')}</Button>
-        </div>
-      </div>
+      <PageHeader
+        title={t('ethel.title')}
+        actions={(
+          <>
+            <Button variant="outline" onClick={() => setPlacesOpen(true)}>{t('ethel.places.manage')}</Button>
+            <Button onClick={() => setFormOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('ethel.addAsset')}</Button>
+          </>
+        )}
+      />
 
       <div className="flex flex-wrap gap-2 items-center">
         <Input placeholder={t('ethel.search')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
@@ -199,26 +211,22 @@ export default function EthelPage() {
             label={t('ethel.places.place')}
           />
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={includeDescendants}
-            // Disabled without a place: the server 400s
-            // includeDescendants-without-placeId, so the UI must not be able
-            // to send it.
-            disabled={!placeId}
-            onChange={(e) => setIncludeDescendants(e.target.checked)}
-          />
-          {t('ethel.places.includeContents')}
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={hasFacility}
-            onChange={(e) => setHasFacility(e.target.checked)}
-          />
-          {t('ethel.filterFacilities')}
-        </label>
+        <CheckboxRow
+          rowClassName="items-center gap-2"
+          label={t('ethel.places.includeContents')}
+          checked={includeDescendants}
+          // Disabled without a place: the server 400s
+          // includeDescendants-without-placeId, so the UI must not be able
+          // to send it.
+          disabled={!placeId}
+          onChange={(e) => setIncludeDescendants(e.target.checked)}
+        />
+        <CheckboxRow
+          rowClassName="items-center gap-2"
+          label={t('ethel.filterFacilities')}
+          checked={hasFacility}
+          onChange={(e) => setHasFacility(e.target.checked)}
+        />
         {servesPlaceId && (
           // Clicking it clears the filter: the chip is both the statement that
           // the filter is on and the way out of it, so a member who followed
@@ -234,7 +242,7 @@ export default function EthelPage() {
       </div>
 
       {assets.length === 0 ? (
-        <p className="text-muted py-8 text-center">{t('ethel.empty')}</p>
+        <EmptyState title={t('ethel.empty')} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {assets.map((asset) => (

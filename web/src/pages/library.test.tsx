@@ -9,7 +9,7 @@ vi.mock('@/hooks/use-library', () => ({
     { id: 'c1', memberId: 'm1', provider: 'trakt', label: 'Anna’s Trakt', externalRef: 'anna',
       status: 'active', lastSyncedAt: null, lastSyncError: null, itemCount: 12 },
   ] } }),
-  useLibraryItems: () => okList,
+  useLibraryItems: () => useLibraryItemsMock(),
   useSearchLibrary: () => ({ ...okList }),
   useCreateLibraryThing: () => mutation,
   useSyncConnection: () => mutation,
@@ -22,11 +22,34 @@ vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }
 
 import LibraryPage from './library';
 
+function useLibraryItemsMock(): unknown { return libraryItemsState.current; }
+const libraryItemsState: { current: unknown } = { current: okList };
+
 beforeEach(() => {
   localStorage.clear();
+  libraryItemsState.current = okList;
 });
 
 describe('LibraryPage', () => {
+  it('keeps exactly one h1 when the shelf fails to load', () => {
+    libraryItemsState.current = { data: undefined, isError: true, isLoading: false, refetch: vi.fn() };
+    render(<LibraryPage />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('renders exactly one h1, through PageHeader', () => {
+    render(<LibraryPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('labels each shelf filter', () => {
+    render(<LibraryPage />);
+    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'List' })).toBeInTheDocument();
+  });
+
   it('renders connected accounts and an empty shelf', () => {
     render(<LibraryPage />);
     expect(screen.getByText(/Anna.s Trakt/)).toBeInTheDocument();

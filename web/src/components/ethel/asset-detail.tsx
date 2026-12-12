@@ -17,6 +17,7 @@ import FacilityDetails from './facility-details';
 import { lifecycleLine } from './lifecycle';
 import { placePath } from '@/lib/place-tree';
 import type { EthelAsset, EthelPlace, ItemCostKind } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 const COST_KINDS: ItemCostKind[] = ['purchase', 'disposal', 'repair', 'maintenance', 'accessory'];
 
@@ -175,24 +176,23 @@ export default function AssetDetail({ asset, places = [], onClose }: Props) {
                     </Button>
                   ) : (
                     <form onSubmit={submitLink} className="mt-2 space-y-2">
-                      <select
+                      <Select
                         aria-label={t('ethel.tco.linkExpense')}
                         value={linkTransactionId}
                         onChange={(e) => setLinkTransactionId(e.target.value)}
-                        className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
                       >
                         <option value="">—</option>
                         {transactions.map((tx) => (
                           <option key={tx.id} value={tx.id}>{tx.date} · {tx.payee} · {tx.amount}</option>
                         ))}
-                      </select>
-                      <select
+                      </Select>
+                      <Select
+                        aria-label={t('ethel.tco.kindLabel')}
                         value={linkKind}
                         onChange={(e) => setLinkKind(e.target.value as ItemCostKind)}
-                        className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
                       >
                         {COST_KINDS.map((k) => <option key={k} value={k}>{t(`ethel.tco.kind.${k}`)}</option>)}
-                      </select>
+                      </Select>
                       <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={() => setLinkOpen(false)}>{t('common.cancel')}</Button>
                         <Button type="submit" size="sm" disabled={createCost.isPending}>{t('common.save')}</Button>

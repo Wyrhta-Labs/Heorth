@@ -43,7 +43,7 @@ describe('ImportRules', () => {
     render(<ImportRules />);
     expect(screen.getByText('No rules yet.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Payee contains'), { target: { value: 'Aldi' } });
-    fireEvent.change(screen.getByLabelText('Envelope'), { target: { value: 'e1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Envelope' }), { target: { value: 'e1' } });
     fireEvent.change(screen.getByLabelText('Priority'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
     await waitFor(() => expect(create).toHaveBeenCalledWith({ pattern: 'Aldi', envelopeId: 'e1', priority: 3 }));

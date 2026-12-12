@@ -9,6 +9,8 @@ import { useCreateLink, useDocumentSearch } from '@/hooks/use-gewrit';
 import { LINK_ROLES, parsePaperlessRef } from '@/lib/gewrit';
 import type { GewritElement, GewritLinkRole, GewritSearchHit } from '@/lib/types';
 import { useGewritError } from './use-gewrit-error';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   element: GewritElement;
@@ -73,7 +75,7 @@ export default function LinkDocumentDialog({ element, open, onClose }: Props) {
               <p className="text-xs text-muted">{t('gewrit.dialog.searchHint')}</p>
             )}
             {search.isError && <p className="text-xs text-danger">{describe(search.error)}</p>}
-            {search.isSuccess && hits.length === 0 && <p className="text-xs text-muted">{t('gewrit.dialog.noHits')}</p>}
+            {search.isSuccess && hits.length === 0 && <EmptyState compact title={t('gewrit.dialog.noHits')} />}
             {hits.length > 0 && (
               <ul className="max-h-48 overflow-y-auto rounded border divide-y">
                 {hits.map((h) => (
@@ -103,14 +105,14 @@ export default function LinkDocumentDialog({ element, open, onClose }: Props) {
           <div className="flex gap-2">
             <div className="space-y-1">
               <Label htmlFor="gewrit-role">{t('gewrit.dialog.role')}</Label>
-              <select
+              <Select
                 id="gewrit-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value as GewritLinkRole)}
-                className="h-9 rounded-md border border-tan bg-card px-2 text-sm"
+                className="w-auto"
               >
                 {LINK_ROLES.map((r) => <option key={r} value={r}>{t(`gewrit.roles.${r}`)}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="flex-1 space-y-1">
               <Label htmlFor="gewrit-note">{t('gewrit.dialog.note')}</Label>

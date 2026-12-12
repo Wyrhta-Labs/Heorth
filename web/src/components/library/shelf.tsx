@@ -1,10 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import type { LibraryItem } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function Shelf({ items, onOpen }: { items: LibraryItem[]; onOpen: (item: LibraryItem) => void }) {
   const { t } = useTranslation();
-  if (items.length === 0) return <p className="text-muted py-8 text-center">{t('library.shelf.empty')}</p>;
+  if (items.length === 0) return <EmptyState title={t('library.shelf.empty')} />;
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
       {items.map((item) => (

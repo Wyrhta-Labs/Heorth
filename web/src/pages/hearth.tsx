@@ -226,7 +226,14 @@ function HearthInner() {
   const resetPage = () => (view === 'week' ? setWeekOffset(0) : setMonthOffset(0));
 
   // Waiting for the household's zone: a bare wall, no browser-zone dates.
-  if (!zoneKnown) return <div className="fixed inset-0 bg-parchment" aria-busy="true" />;
+  // The sr-only title keeps the route's one h1 while the wall waits.
+  if (!zoneKnown) {
+    return (
+      <div className="fixed inset-0 bg-parchment" aria-busy="true">
+        <h1 className="sr-only">{t('nav.hearth')}</h1>
+      </div>
+    );
+  }
 
   // Wall display: fixed to the viewport so the burn-in drift (a transform) can
   // never widen or lengthen the document (no scrollbar, no 100vw overflow).

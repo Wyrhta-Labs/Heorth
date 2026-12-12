@@ -5,6 +5,7 @@ import DayStrip from '@/components/dashboard/day-strip';
 import SupperCard from '@/components/dashboard/supper-card';
 import Agenda from '@/components/dashboard/agenda';
 import DueWork from '@/components/dashboard/due-work';
+import { PageHeader } from '@/components/ui/page-header';
 
 /**
  * Phone-first "Today": a compact stack — the next seven days, tonight's
@@ -17,6 +18,7 @@ export default function TodayPage() {
   const { t } = useTranslation();
   return (
     <div className="space-y-4 max-w-md mx-auto">
+      <PageHeader visuallyHidden title={t('nav.today')} />
       <DayStrip />
       <SupperCard />
       <SectionCard title={t('today.title')} icon={CalendarDays} tone="ember">

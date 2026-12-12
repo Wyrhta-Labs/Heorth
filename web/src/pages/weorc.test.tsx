@@ -76,6 +76,19 @@ describe('the Weorc page', () => {
     expect(within(screen.getByTestId('due-now')).getByText('Put the bins out')).toBeInTheDocument();
   });
 
+  it('keeps exactly one h1 when the routines fail to load', async () => {
+    vi.mocked(api.listRoutines).mockRejectedValue(new Error('down'));
+    renderWeorc();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('renders exactly one h1, through PageHeader', async () => {
+    vi.mocked(api.listRoutines).mockResolvedValue(listing() as never);
+    renderWeorc();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('puts lead-window work under "Coming up", NOT under "Due now"', async () => {
     // A boiler service materialised 14 days early is not due today. Showing it
     // as due is the exact failure this test exists to prevent.
@@ -210,8 +223,8 @@ describe('the Weorc page', () => {
     } as never);
     renderWeorc();
     await userEvent.click(await screen.findByRole('button', { name: /edit/i }));
-    await userEvent.clear(screen.getByLabelText(/every/i));
-    await userEvent.type(screen.getByLabelText(/every/i), '2');
+    await userEvent.clear(screen.getByRole('spinbutton', { name: 'Every' }));
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Every' }), '2');
     await userEvent.click(screen.getByRole('button', { name: /save/i }));
     expect(await screen.findByText(/applies from the next time it comes round/i)).toBeInTheDocument();
   });

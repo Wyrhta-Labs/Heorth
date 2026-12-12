@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState } from '@/components/ui/error-state';
 import { retryOf } from '@/lib/query-error';
 import { usePersistedState } from '@/hooks/use-persisted-state';
@@ -40,7 +42,14 @@ export default function LibraryPage() {
   });
   const retry = retryOf(connectionsQuery, itemsQuery);
 
-  if (retry) return <ErrorState message={t('library.loadError')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('library.pageTitle')} />
+        <ErrorState message={t('library.loadError')} onRetry={retry} />
+      </div>
+    );
+  }
 
   const connections = connectionsQuery.data?.data ?? [];
   const allItems = itemsQuery.data?.data ?? [];
@@ -52,35 +61,32 @@ export default function LibraryPage() {
     value: string,
     set: (v: string) => void,
     opts: readonly T[],
+    label: string,
     allLabel: string,
     labelOf: (o: T) => string,
   ) {
     return (
-      <select
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-      >
+      <Select value={value} onChange={(e) => set(e.target.value)} aria-label={label} className="w-auto">
         <option value="">{allLabel}</option>
         {opts.map((o) => <option key={o} value={o}>{labelOf(o)}</option>)}
-      </select>
+      </Select>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('library.pageTitle')}</h1>
-        <Button onClick={() => setConnectOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('library.connect')}</Button>
-      </div>
+      <PageHeader
+        title={t('library.pageTitle')}
+        actions={<Button onClick={() => setConnectOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('library.connect')}</Button>}
+      />
 
       <ConnectionsPanel connections={connections} />
 
       <div className="flex flex-wrap gap-2 items-center">
         <Input placeholder={t('library.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
-        {dropdown(mediaType, setMediaType, TYPES, t('library.filters.allTypes'), (o) => t(`library.mediaType.${o}`))}
-        {dropdown(status, setStatus, STATUSES, t('library.filters.allStatuses'), (o) => t(`library.status.${o}`))}
-        {dropdown(list, setList, LISTS, t('library.filters.allLists'), (o) => t(`library.list.${o}`))}
+        {dropdown(mediaType, setMediaType, TYPES, t('library.filters.typeLabel'), t('library.filters.allTypes'), (o) => t(`library.mediaType.${o}`))}
+        {dropdown(status, setStatus, STATUSES, t('library.filters.statusLabel'), t('library.filters.allStatuses'), (o) => t(`library.status.${o}`))}
+        {dropdown(list, setList, LISTS, t('library.filters.listLabel'), t('library.filters.allLists'), (o) => t(`library.list.${o}`))}
       </div>
 
       <Shelf items={items} onOpen={setSelected} />

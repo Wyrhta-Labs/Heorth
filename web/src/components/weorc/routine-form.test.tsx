@@ -82,10 +82,10 @@ describe('RoutineForm — serviceIntervalMonths is a default, never a trigger', 
     // pass trivially at a moment the guard has not been exercised yet, which
     // is exactly how this test previously could not fail on the broken code
     // it exists to catch (see the fix-round-2 report for the revert proof).
-    await waitFor(() => expect(screen.getByLabelText(/every/i)).toHaveAttribute('data-asset-detail-settled', 'true'));
+    await waitFor(() => expect(screen.getByRole('spinbutton', { name: 'Every' })).toHaveAttribute('data-asset-detail-settled', 'true'));
 
-    expect(screen.getByLabelText(/every/i)).toHaveValue(18);
-    expect(screen.getByRole('radio', { name: 'mode-from-completion' })).toBeChecked();
+    expect(screen.getByRole('spinbutton', { name: 'Every' })).toHaveValue(18);
+    expect(screen.getByRole('radio', { name: /after it was last done/i })).toBeChecked();
   });
 
   it('DOES prefill from serviceIntervalMonths when the maker freshly ties a NEW routine to that asset', async () => {
@@ -94,13 +94,13 @@ describe('RoutineForm — serviceIntervalMonths is a default, never a trigger', 
 
     await userEventSelectAsset();
 
-    await waitFor(() => expect(screen.getByLabelText(/every/i)).toHaveValue(12));
-    expect(screen.getByRole('radio', { name: 'mode-from-completion' })).toBeChecked();
+    await waitFor(() => expect(screen.getByRole('spinbutton', { name: 'Every' })).toHaveValue(12));
+    expect(screen.getByRole('radio', { name: /after it was last done/i })).toBeChecked();
 
     async function userEventSelectAsset() {
       const { default: userEvent } = await import('@testing-library/user-event');
-      await userEvent.click(screen.getByRole('radio', { name: 'anchor-asset' }));
-      await userEvent.selectOptions(screen.getByLabelText('Asset'), 'a1');
+      await userEvent.click(screen.getByRole('radio', { name: 'Asset' }));
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Which asset' }), 'a1');
     }
   });
 });

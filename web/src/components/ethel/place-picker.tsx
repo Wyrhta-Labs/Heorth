@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { buildPlaceTree, flattenPlaceTree } from '@/lib/place-tree';
 import type { EthelPlace } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   places: EthelPlace[];
@@ -31,13 +32,12 @@ export default function PlacePicker({ places, value, onChange, label, excludeIds
   return (
     <div className="space-y-1">
       {label !== undefined && <Label htmlFor={selectId}>{label}</Label>}
-      <select
+      <Select
         id={selectId}
         aria-label={label ?? t('ethel.places.place')}
         value={value ?? ''}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value || null)}
-        className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm disabled:opacity-50"
       >
         <option value="">{t('ethel.places.none')}</option>
         {options.map(({ place, depth }) => (
@@ -45,7 +45,7 @@ export default function PlacePicker({ places, value, onChange, label, excludeIds
             {`${' '.repeat(depth * 2)}${place.name}`}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

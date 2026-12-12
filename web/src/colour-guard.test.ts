@@ -11,7 +11,7 @@ const HEX = /#[0-9a-fA-F]{6}\b/g;
  *  cannot read a CSS variable); data colours are member/calendar identity. */
 const ALLOW: Record<string, { classes?: string[]; hex?: true; why: string }> = {
   'lib/theme.ts': { hex: true, why: 'theme: browser chrome colours' },
-  'lib/constants.ts': { hex: true, why: 'data: member avatar palette' },
+  'lib/avatar-palette.ts': { hex: true, why: 'data: member avatar palette' },
   'lib/hearth.ts': { hex: true, why: 'data: wall display member/household colours' },
   'components/ui/member-avatar.tsx': { classes: ['text-white'], why: 'data: initials on a member colour' },
   'components/hearth/event-chip.tsx': { classes: ['text-white'], why: 'data: text on a member colour' },

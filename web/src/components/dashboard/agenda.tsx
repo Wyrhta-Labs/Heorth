@@ -7,6 +7,7 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { useHouseholdZone, useHouseholdToday } from '@/hooks/use-household-zone';
 import { addDaysIso, dayWindowInTimeZone } from '@/lib/format';
 import type { EventOccurrence } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /**
  * The events of one household day — `day` (default: today), or `offset` days
@@ -30,7 +31,7 @@ export default function Agenda(
 
   if (isError) return <ErrorState compact message={errorMessage ?? t('today.agendaLoadError')} onRetry={() => refetch()} />;
   if (!ready || isLoading) return <div className="text-sm text-ash py-4 text-center">{t('common.loading')}</div>;
-  if (events.length === 0) return <div className="text-sm text-ash py-4 text-center">{emptyMessage ?? t('today.noEventsToday')}</div>;
+  if (events.length === 0) return <EmptyState compact className="items-center py-4 text-center" title={emptyMessage ?? t('today.noEventsToday')} />;
 
   return (
     <>

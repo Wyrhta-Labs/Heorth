@@ -71,6 +71,11 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); cleanup(); });
 
 describe('HearthPage view + paging', () => {
+  it('has exactly one h1 without PageHeader (wall display outside the shell)', () => {
+    render(<HearthPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('defaults to the week view with seven day columns', () => {
     const { container } = render(<HearthPage />);
     expect(container.querySelectorAll('[data-hearth-day]')).toHaveLength(7);

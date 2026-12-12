@@ -7,8 +7,9 @@ import { useToast } from '@/components/ui/toast';
 import { useAccounts } from '@/hooks/use-feoh';
 import { useImportAccounts, useUpsertAccountMapping, useDeleteAccountMapping } from '@/hooks/use-feoh-import';
 import { ApiError } from '@/api/client';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 
-const selectClass = 'h-9 w-full rounded-md border border-tan bg-card px-3 text-sm';
 
 export default function ImportAccounts() {
   const { t } = useTranslation();
@@ -37,7 +38,7 @@ export default function ImportAccounts() {
       <h4 className="font-medium">{t('feoh.import.accounts.title')}</h4>
       <p className="text-sm text-muted">{t('feoh.import.accounts.intro')}</p>
       {mappings.length === 0 ? (
-        <p className="text-sm text-muted">{t('feoh.import.accounts.empty')}</p>
+        <EmptyState compact title={t('feoh.import.accounts.empty')} />
       ) : (
         <ul className="zebra divide-y divide-tan">
           {mappings.map((m) => (
@@ -61,10 +62,10 @@ export default function ImportAccounts() {
         </div>
         <div className="space-y-1">
           <Label htmlFor="map-account">{t('feoh.import.accounts.account')}</Label>
-          <select id="map-account" className={selectClass} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <Select id="map-account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             <option value="">{t('feoh.import.inbox.pickAccount')}</option>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+          </Select>
         </div>
         <Button type="submit" size="sm" disabled={!source.trim() || !accountId || upsert.isPending}>{t('feoh.import.accounts.add')}</Button>
       </form>

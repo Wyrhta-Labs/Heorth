@@ -10,6 +10,7 @@ import { ApiError } from '@/api/client';
 import { useUpsertFacility, useDeleteFacility } from '@/hooks/use-ethel';
 import { buildPlaceTree, flattenPlaceTree } from '@/lib/place-tree';
 import type { EthelFacility, EthelPlace, FacilityKind } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 export const FACILITY_KINDS: FacilityKind[] = ['heating', 'water', 'electrical', 'solar', 'sewage', 'ventilation', 'network', 'other'];
 
@@ -81,15 +82,14 @@ export default function FacilityDetails({ assetId, facility, places = [], onRemo
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <Label htmlFor="facility-kind">{t('ethel.facility.kind')}</Label>
-              <select
+              <Select
                 id="facility-kind"
                 aria-label={t('ethel.facility.kind')}
                 value={kind}
                 onChange={(e) => setKind(e.target.value as FacilityKind)}
-                className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
               >
                 {FACILITY_KINDS.map((k) => <option key={k} value={k}>{t(`ethel.facility.kinds.${k}`)}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="space-y-1">
               <Label htmlFor="facility-commissioned">{t('ethel.facility.commissionedOn')}</Label>
@@ -109,13 +109,13 @@ export default function FacilityDetails({ assetId, facility, places = [], onRemo
                 uses: keyboard- and touch-accessible for free, and a household
                 has tens of places. Indentation is leading spaces, which every
                 browser renders inside <option>. */}
-            <select
+            <Select
               id="facility-serves"
               aria-label={t('ethel.facility.serves')}
               multiple
               value={serves}
               onChange={(e) => setServes(Array.from(e.target.selectedOptions, (o) => o.value))}
-              className="w-full rounded-md border border-tan bg-card px-3 py-1 text-sm"
+              className="h-auto py-1 pointer-coarse:h-auto"
               size={Math.min(Math.max(options.length, 3), 8)}
             >
               {options.map(({ place, depth }) => (
@@ -123,7 +123,7 @@ export default function FacilityDetails({ assetId, facility, places = [], onRemo
                   {`${' '.repeat(depth * 2)}${place.name}`}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}

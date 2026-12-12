@@ -1,6 +1,5 @@
 import { cn } from '@/lib/utils';
-import { MEMBER_COLORS } from '@/lib/constants';
-import type { AvatarColor } from '@/lib/types';
+import { MEMBER_COLORS, type AvatarPaletteColor as AvatarColor } from '@/lib/avatar-palette';
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

@@ -9,6 +9,7 @@ import { useEnvelopes, useReconcileAccount } from '@/hooks/use-feoh';
 import { useFormatters } from '@/hooks/use-formatters';
 import { ApiError } from '@/api/client';
 import type { ReconcileResult } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   open: boolean;
@@ -116,12 +117,11 @@ export default function ReconcileDialog({ open, onOpenChange, accountId }: Props
             </div>
             <div className="space-y-1">
               <Label htmlFor="reconcile-envelope">{t('feoh.accounts.bookedAs')}</Label>
-              <select
+              <Select
                 id="reconcile-envelope" value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)}
-                className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
               >
                 {envelopes.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
-              </select>
+              </Select>
             </div>
             <div className="space-y-1">
               <Label htmlFor="reconcile-memo">{t('feoh.form.memo')}</Label>

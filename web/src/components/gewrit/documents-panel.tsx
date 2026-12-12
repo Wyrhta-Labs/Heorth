@@ -13,6 +13,7 @@ import type { GewritElement, GewritLink } from '@/lib/types';
 import LinkDocumentDialog from './link-document-dialog';
 import PreviewDialog from './preview-dialog';
 import { useGewritError } from './use-gewrit-error';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /** Gewrit's panel on an asset or place (ADR 0017). Renders nothing unless the
  *  deployment has Gewrit on. Write actions are not hidden by role — the server
@@ -44,7 +45,7 @@ export default function DocumentsPanel({ element }: { element: GewritElement }) 
             {list.data.meta.staleReason === 'auth' ? t('gewrit.errors.PROVIDER_AUTH') : t('gewrit.stale')}
           </p>
         )}
-        {list.isSuccess && links.length === 0 && <p className="text-muted">{t('gewrit.empty')}</p>}
+        {list.isSuccess && links.length === 0 && <EmptyState compact title={t('gewrit.empty')} />}
         {LINK_ROLES.map((role) => {
           const group = links.filter((l) => l.role === role);
           if (group.length === 0) return null;

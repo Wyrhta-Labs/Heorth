@@ -450,7 +450,8 @@
       "removed": "Member removed",
       "removeLastAdminError": "Cannot remove the last admin",
       "removeFailed": "Failed to remove member",
-      "removeConfirm": "Remove {{name}}?"
+      "removeConfirm": "Remove {{name}}?",
+      "roleFor": "Role for {{name}}"
     },
     "form": {
       "displayName": "Display name *",
@@ -533,7 +534,10 @@
     "filters": {
       "allTypes": "All types",
       "allStatuses": "All statuses",
-      "allLists": "All lists"
+      "allLists": "All lists",
+      "typeLabel": "Type",
+      "statusLabel": "Status",
+      "listLabel": "List"
     },
     "mediaType": {
       "book": "book",
@@ -706,6 +710,7 @@
       "total": "Total",
       "perYear": "Per year",
       "linkExpense": "Link expense",
+      "kindLabel": "Cost type",
       "kind": {
         "purchase": "Purchase",
         "disposal": "Disposal",
@@ -778,6 +783,7 @@
     "comingUp": "Coming up",
     "routines": "Routines",
     "history": "History",
+    "noHistory": "Nothing done or skipped yet.",
     "nothingDue": "Nothing is due.",
     "complete": "Done",
     "confirmComplete": "Sure?",
@@ -788,6 +794,9 @@
     "anchorNone": "Not tied to a thing",
     "anchorAsset": "Asset",
     "anchorPlace": "Place",
+    "anchorLegend": "Tied to",
+    "anchorAssetPick": "Which asset",
+    "anchorPlacePick": "Which place",
     "modeFromCompletion": "Every {{count}} {{unit}} after it was last done",
     "modeFixed": "Every {{count}} {{unit}}, on a fixed schedule",
     "leadDays": "Show it this many days early",

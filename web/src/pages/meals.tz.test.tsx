@@ -54,6 +54,14 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); cleanup(); });
 
 describe('MealsPage in the household time zone', () => {
+  it('renders exactly one h1 on Meals and on Shopping, through PageHeader', () => {
+    const meals = render(<MealsPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    meals.unmount();
+    render(<ShoppingPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it("plans the household's week and sends household dates", async () => {
     render(<MealsPage />);
 

@@ -8,6 +8,8 @@ import {
   useAvailableCalendars, useSetCalendarAllowlist, useSetHouseholdCalendar,
 } from '@/hooks/use-calendar-allowlist';
 import type { AvailableCalendar } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 
 interface CalendarSyncSettingsProps {
   /** Whether the acting member may designate the household calendar (admin/adult). */
@@ -66,34 +68,28 @@ export function CalendarSyncSettings({ canDesignate }: CalendarSyncSettingsProps
           <p className="text-sm text-danger">{t('calendarSync.loadError')}</p>
         )}
         {!calendarsQuery.isError && calendars.length === 0 && (
-          <p className="text-sm text-muted">{t('calendarSync.noneFound')}</p>
+          <EmptyState compact title={t('calendarSync.noneFound')} />
         )}
         {Object.entries(byProvider).map(([provider, providerCalendars]) => (
           <div key={provider} className="space-y-2">
             <h3 className="text-sm font-semibold text-ink">{t(providerName(provider), { defaultValue: provider })}</h3>
             {providerCalendars.map((c) => (
               <div key={c.id} className="flex items-center gap-3 text-sm">
-                <label className="flex flex-1 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-line-strong accent-ember"
-                    checked={c.enabled}
-                    aria-label={c.name}
-                    onChange={(e) => void toggle(c.provider, c.id, e.target.checked)}
-                  />
-                  {c.name}
-                </label>
+                <CheckboxRow
+                  rowClassName="flex-1"
+                  label={c.name}
+                  checked={c.enabled}
+                  onChange={(e) => void toggle(c.provider, c.id, e.target.checked)}
+                />
                 {canDesignate && c.enabled && (
-                  <label className="flex items-center gap-1 text-xs text-muted">
-                    <input
-                      type="radio"
-                      name={`household-calendar-${provider}`}
-                      className="h-4 w-4 accent-ember"
-                      checked={c.isHousehold}
-                      onChange={() => void designate(c.provider, c.id)}
-                    />
-                    {t('calendarSync.householdLabel')}
-                  </label>
+                  <CheckboxRow
+                    type="radio"
+                    rowClassName="gap-1 text-xs text-muted"
+                    name={`household-calendar-${provider}`}
+                    label={t('calendarSync.householdLabel')}
+                    checked={c.isHousehold}
+                    onChange={() => void designate(c.provider, c.id)}
+                  />
                 )}
               </div>
             ))}

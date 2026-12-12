@@ -39,8 +39,8 @@ describe('HouseholdSettings', () => {
     const { rerender } = render(<HouseholdSettings />);
 
     expect(screen.getByLabelText('Name')).toHaveValue('The Smiths');
-    expect(screen.getByLabelText('Timezone')).toHaveValue('Europe/London');
-    expect(screen.getByLabelText('Locale')).toHaveValue('en-GB');
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveValue('Europe/London');
+    expect(screen.getByRole('combobox', { name: 'Locale' })).toHaveValue('en-GB');
 
     // Simulate a refetch (e.g. after another admin edited the household) that
     // returns a new query result with updated field values.
@@ -52,16 +52,16 @@ describe('HouseholdSettings', () => {
     // Without the fix, the form would still show the original stale values
     // because the render-time guard only fires once (while fields are '').
     expect(screen.getByLabelText('Name')).toHaveValue('The Joneses');
-    expect(screen.getByLabelText('Timezone')).toHaveValue('America/New_York');
-    expect(screen.getByLabelText('Locale')).toHaveValue('en-US');
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveValue('America/New_York');
+    expect(screen.getByRole('combobox', { name: 'Locale' })).toHaveValue('en-US');
   });
 
   it('renders timezone and locale as selects populated from the API option lists', () => {
     useHouseholdMock.mockReturnValue({ data: { data: household({}) } });
     render(<HouseholdSettings />);
 
-    const tz = screen.getByLabelText('Timezone');
-    const locale = screen.getByLabelText('Locale');
+    const tz = screen.getByRole('combobox', { name: 'Timezone' });
+    const locale = screen.getByRole('combobox', { name: 'Locale' });
     expect(tz.tagName).toBe('SELECT');
     expect(locale.tagName).toBe('SELECT');
 
@@ -79,8 +79,8 @@ describe('HouseholdSettings', () => {
     useHouseholdMock.mockReturnValue({ data: { data: household({ timezone: 'Mars/Olympus', locale: 'xx-XX' }) } });
     render(<HouseholdSettings />);
 
-    expect(screen.getByLabelText('Timezone')).toHaveValue('Mars/Olympus');
-    expect(screen.getByLabelText('Locale')).toHaveValue('xx-XX');
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toHaveValue('Mars/Olympus');
+    expect(screen.getByRole('combobox', { name: 'Locale' })).toHaveValue('xx-XX');
   });
 
   it('renders read-only: fields disabled, no save button, hint shown', () => {
@@ -88,8 +88,8 @@ describe('HouseholdSettings', () => {
     render(<HouseholdSettings readOnly />);
 
     expect(screen.getByLabelText('Name')).toBeDisabled();
-    expect(screen.getByLabelText('Timezone')).toBeDisabled();
-    expect(screen.getByLabelText('Locale')).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Timezone' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Locale' })).toBeDisabled();
     expect(screen.getByLabelText('Theme')).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     expect(screen.getByText('Only admins can change these.')).toBeInTheDocument();

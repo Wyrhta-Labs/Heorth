@@ -71,7 +71,13 @@ describe('TasksPage list settings', () => {
     ], meta: { total: 1 } });
     renderWithProviders(<TasksPage />);
     const box = await screen.findByRole('checkbox', { name: /water plants/i });
-    expect(box.closest('[data-touch-target]')).toHaveClass('pointer-coarse:size-11');
+    const target = box.closest('[data-touch-target]')!;
+    expect(target).toHaveClass('pointer-coarse:size-11');
+    // 44px box, 16px checkbox: 12px horizontal offsets match the row's 12px
+    // padding and 12px gap, so the hit area stops at the title (no -m-3.5).
+    expect(target).toHaveClass('pointer-coarse:-mx-3');
+    expect(target.className).not.toMatch(/pointer-coarse:-m(x|r)?-3\.5/);
+    expect(target.closest('li')).toHaveClass('gap-3', 'px-3');
     // The title is not part of the completion target.
     expect(screen.getByText('Water plants').closest('label')).toBeNull();
   });

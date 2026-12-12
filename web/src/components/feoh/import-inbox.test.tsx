@@ -54,7 +54,7 @@ describe('ImportInbox', () => {
     confirm.mockResolvedValue({});
     render(<ImportInbox householdCurrency="EUR" />);
     expect(screen.getByText('REWE')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Envelope'), { target: { value: 'e1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Envelope' }), { target: { value: 'e1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Book' }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith({ id: 'r1', input: { envelopeId: 'e1' } }));
   });
@@ -64,8 +64,8 @@ describe('ImportInbox', () => {
     confirm.mockResolvedValue({});
     render(<ImportInbox householdCurrency="EUR" />);
     expect(screen.getByText(/not mapped/)).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Envelope'), { target: { value: 'e1' } });
-    fireEvent.change(screen.getByLabelText('Account'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Envelope' }), { target: { value: 'e1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Account' }), { target: { value: 'a1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Book' }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith({ id: 'r1', input: { envelopeId: 'e1', accountId: 'a1' } }));
   });

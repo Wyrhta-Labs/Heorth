@@ -119,9 +119,12 @@ export default function TasksPage() {
               {buckets[b].map((task) => (
                 <li key={task.id} className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 pointer-coarse:min-h-11">
                   {/* The wrapper widens only the checkbox's own hit area to 44px on
-                      touch (negative margins keep the layout); the title is
-                      deliberately not a completion target. */}
-                  <label data-touch-target className="flex shrink-0 items-center justify-center pointer-coarse:-m-3.5 pointer-coarse:size-11">
+                      touch; the title is deliberately not a completion target.
+                      Vertically it reaches into the 44px row; horizontally it
+                      takes 12px each side (the row's 12px padding on the left,
+                      the 12px gap on the right), so it ends where the title
+                      begins and never overlaps it. */}
+                  <label data-touch-target className="flex shrink-0 items-center justify-center pointer-coarse:-mx-3 pointer-coarse:-my-3.5 pointer-coarse:size-11">
                     <input
                       type="checkbox"
                       className="h-4 w-4 rounded border-line-strong accent-ember"

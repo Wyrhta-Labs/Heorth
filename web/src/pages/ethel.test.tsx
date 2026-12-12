@@ -124,6 +124,13 @@ const tx1: Transaction = {
 };
 
 describe('EthelPage', () => {
+  it('keeps exactly one h1 when the asset list fails to load', async () => {
+    listAssets.mockRejectedValue(new Error('down'));
+    renderPage();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('renders exactly one h1, through PageHeader', async () => {
     listAssets.mockResolvedValue({ data: [], meta: { total: 0 } });
     renderPage();

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, Key, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -65,7 +66,7 @@ export default function ApiKeysPanel({ readOnly = false }: Props) {
         )}
       </div>
       {keys.length === 0 ? (
-        <div className="text-sm text-ash py-4 text-center">{t('settings.apiKeys.none')}</div>
+        <EmptyState compact className="items-center py-4 text-center" title={t('settings.apiKeys.none')} />
       ) : (
         <Table>
           <TableHeader><TableRow><TableHead>{t('settings.apiKeys.headerName')}</TableHead><TableHead>{t('settings.apiKeys.headerPrefix')}</TableHead><TableHead>{t('settings.apiKeys.headerLastUsed')}</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>

@@ -7,7 +7,11 @@
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
     "loadFailed": "Das konnte gerade nicht geladen werden.",
-    "checkConnection": "Prüf deine Verbindung und versuch es nochmal."
+    "checkConnection": "Prüf deine Verbindung und versuch es nochmal.",
+    "notFoundTitle": "Seite nicht gefunden",
+    "notFoundHint": "Diese Adresse führt in Heorth nirgendwohin.",
+    "backHome": "Zurück zur Startseite",
+    "errorTitle": "Etwas ist schiefgelaufen"
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },
@@ -783,6 +787,7 @@
     "comingUp": "Demnächst",
     "routines": "Routinen",
     "history": "Verlauf",
+    "noHistory": "Noch nichts erledigt oder übersprungen.",
     "nothingDue": "Nichts fällig.",
     "complete": "Erledigt",
     "confirmComplete": "Sicher?",
@@ -793,6 +798,9 @@
     "anchorNone": "Nicht an eine Sache gebunden",
     "anchorAsset": "Gegenstand",
     "anchorPlace": "Ort",
+    "anchorLegend": "Gebunden an",
+    "anchorAssetPick": "Welcher Gegenstand",
+    "anchorPlacePick": "Welcher Ort",
     "modeFromCompletion": "Alle {{count}} {{unit}} nach der letzten Erledigung",
     "modeFixed": "Alle {{count}} {{unit}}, nach festem Plan",
     "leadDays": "So viele Tage vorher anzeigen",

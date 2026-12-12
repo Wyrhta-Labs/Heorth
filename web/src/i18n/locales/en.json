@@ -7,7 +7,11 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "loadFailed": "We couldn’t load this right now.",
-    "checkConnection": "Check your connection and try again."
+    "checkConnection": "Check your connection and try again.",
+    "notFoundTitle": "Page not found",
+    "notFoundHint": "This address does not lead anywhere in Heorth.",
+    "backHome": "Back to the start page",
+    "errorTitle": "Something went wrong"
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },
@@ -783,6 +787,7 @@
     "comingUp": "Coming up",
     "routines": "Routines",
     "history": "History",
+    "noHistory": "Nothing done or skipped yet.",
     "nothingDue": "Nothing is due.",
     "complete": "Done",
     "confirmComplete": "Sure?",
@@ -793,6 +798,9 @@
     "anchorNone": "Not tied to a thing",
     "anchorAsset": "Asset",
     "anchorPlace": "Place",
+    "anchorLegend": "Tied to",
+    "anchorAssetPick": "Which asset",
+    "anchorPlacePick": "Which place",
     "modeFromCompletion": "Every {{count}} {{unit}} after it was last done",
     "modeFixed": "Every {{count}} {{unit}}, on a fixed schedule",
     "leadDays": "Show it this many days early",

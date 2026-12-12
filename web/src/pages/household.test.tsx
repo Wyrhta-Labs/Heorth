@@ -91,6 +91,19 @@ afterEach(() => {
 });
 
 describe('HouseholdPage tab gating', () => {
+  it('keeps exactly one h1 while whoami loads and when it fails', async () => {
+    setWhoamiPending();
+    const first = renderAt('/household/members');
+    expect(await screen.findByText('Loading…')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    first.unmount();
+
+    setWhoamiError();
+    renderAt('/household/members');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('renders exactly one h1, through PageHeader', async () => {
     setRole('admin');
     renderAt('/household/members');

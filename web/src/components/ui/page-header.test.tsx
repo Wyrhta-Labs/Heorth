@@ -29,3 +29,12 @@ describe('PageHeader', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
+
+describe('PageHeader visuallyHidden', () => {
+  it('keeps the h1 for assistive technology but hides it and drops the slots', () => {
+    render(<PageHeader visuallyHidden title="Calendar" actions={<button type="button">New</button>} />);
+    const h1 = screen.getByRole('heading', { level: 1, name: 'Calendar' });
+    expect(h1).toHaveClass('sr-only');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});

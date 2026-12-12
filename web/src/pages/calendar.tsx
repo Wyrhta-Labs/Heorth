@@ -73,22 +73,18 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title={t('nav.calendar')}
-        actions={(
-          <>
-            <div className="inline-flex rounded-lg border border-tan bg-card p-0.5">
-              {(['week', 'month'] as const).map((v) => (
-                <button key={v} onClick={() => setView(v)}
-                  className={`rounded-md px-3 py-1 text-sm capitalize ${view === v ? 'bg-ember text-on-primary' : 'text-ash'}`}>
-                  {v === 'week' ? t('calendar.view.week') : t('calendar.view.month')}
-                </button>
-              ))}
-            </div>
-            <Button onClick={openNew}><Plus className="h-4 w-4" /> {t('calendar.newEvent')}</Button>
-          </>
-        )}
-      />
+      <PageHeader visuallyHidden title={t('nav.calendar')} />
+      <div className="flex items-center justify-between">
+        <div className="inline-flex rounded-lg border border-tan bg-card p-0.5">
+          {(['week', 'month'] as const).map((v) => (
+            <button key={v} onClick={() => setView(v)}
+              className={`rounded-md px-3 py-1 text-sm capitalize ${view === v ? 'bg-ember text-on-primary' : 'text-ash'}`}>
+              {v === 'week' ? t('calendar.view.week') : t('calendar.view.month')}
+            </button>
+          ))}
+        </div>
+        <Button onClick={openNew}><Plus className="h-4 w-4" /> {t('calendar.newEvent')}</Button>
+      </div>
 
       {retry ? (
         <ErrorState message={t('calendar.loadError')} onRetry={retry} />

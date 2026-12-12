@@ -42,7 +42,14 @@ export default function LibraryPage() {
   });
   const retry = retryOf(connectionsQuery, itemsQuery);
 
-  if (retry) return <ErrorState message={t('library.loadError')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('library.pageTitle')} />
+        <ErrorState message={t('library.loadError')} onRetry={retry} />
+      </div>
+    );
+  }
 
   const connections = connectionsQuery.data?.data ?? [];
   const allItems = itemsQuery.data?.data ?? [];

@@ -120,6 +120,8 @@ describe('HearthPage before the household zone is known', () => {
     const { container } = render(<HearthPage />);
 
     expect(container.querySelectorAll('[data-hearth-day]')).toHaveLength(0);
+    // The waiting wall still has its one (visually hidden) h1.
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     // Every call so far was disabled: no browser-zone week went out.
     expect(useTasksSpy.mock.calls.every(([, o]) => enabledOf(o) === false)).toBe(true);
     expect(useEventsSpy.mock.calls.every(([, o]) => enabledOf(o) === false)).toBe(true);

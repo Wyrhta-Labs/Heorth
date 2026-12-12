@@ -10,6 +10,10 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** An optional back affordance (a link or button) shown above the title. */
   back?: ReactNode;
+  /** Keep the h1 for assistive technology but hide it visually — for routes
+   *  whose only visible title is the top bar's route name. Renders no
+   *  subtitle, actions or back slot. */
+  visuallyHidden?: boolean;
   className?: string;
 }
 
@@ -18,7 +22,8 @@ interface PageHeaderProps {
  * page's actions. Every page in the app shell renders exactly one of these,
  * so the document has exactly one `<h1>` and titles look alike everywhere.
  */
-export function PageHeader({ title, subtitle, actions, back, className }: PageHeaderProps) {
+export function PageHeader({ title, subtitle, actions, back, visuallyHidden, className }: PageHeaderProps) {
+  if (visuallyHidden) return <h1 className="sr-only">{title}</h1>;
   return (
     <header className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-2', className)}>
       <div className="min-w-0 space-y-1">

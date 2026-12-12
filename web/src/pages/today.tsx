@@ -18,7 +18,7 @@ export default function TodayPage() {
   const { t } = useTranslation();
   return (
     <div className="space-y-4 max-w-md mx-auto">
-      <PageHeader title={t('nav.today')} />
+      <PageHeader visuallyHidden title={t('nav.today')} />
       <DayStrip />
       <SupperCard />
       <SectionCard title={t('today.title')} icon={CalendarDays} tone="ember">

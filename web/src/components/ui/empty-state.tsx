@@ -13,6 +13,8 @@ interface EmptyStateProps {
   action?: ReactNode;
   /** Inline treatment inside a card or list: left-aligned, no padding. */
   compact?: boolean;
+  /** Extra classes for the title line, e.g. on a dark or display card. */
+  titleClassName?: string;
   className?: string;
 }
 
@@ -20,7 +22,7 @@ interface EmptyStateProps {
  * The one empty-state vocabulary: replaces the hand-written "Nothing here"
  * paragraphs each page used to carry.
  */
-export function EmptyState({ title, icon: Icon, hint, action, compact, className }: EmptyStateProps) {
+export function EmptyState({ title, icon: Icon, hint, action, compact, titleClassName, className }: EmptyStateProps) {
   return (
     <div
       data-slot="empty-state"
@@ -31,7 +33,7 @@ export function EmptyState({ title, icon: Icon, hint, action, compact, className
       )}
     >
       {Icon && <Icon className={cn('text-faint', compact ? 'h-4 w-4' : 'h-7 w-7')} aria-hidden />}
-      <p className={cn('text-muted', compact ? 'text-sm' : 'text-base font-medium text-fg')}>{title}</p>
+      <p className={cn('text-muted', compact ? 'text-sm' : 'text-base font-medium text-fg', titleClassName)}>{title}</p>
       {hint && <p className="text-sm text-muted">{hint}</p>}
       {action && <div className={compact ? 'mt-1' : 'mt-2'}>{action}</div>}
     </div>

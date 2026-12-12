@@ -46,7 +46,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t('nav.homeTitle')} />
+      <PageHeader visuallyHidden title={t('nav.homeTitle')} />
       <DayStrip selected={day} onSelect={select} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

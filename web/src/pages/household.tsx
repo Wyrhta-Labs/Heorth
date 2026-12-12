@@ -20,8 +20,22 @@ export default function HouseholdPage() {
   const member = whoamiQuery.data?.data;
   const retry = retryOf(whoamiQuery);
 
-  if (retry) return <ErrorState message={t('settings.loadError')} onRetry={retry} />;
-  if (!member) return <div className="text-sm text-ash">{t('common.loading')}</div>;
+  if (retry) {
+    return (
+      <div className="space-y-4">
+        <PageHeader visuallyHidden title={t('nav.household')} />
+        <ErrorState message={t('settings.loadError')} onRetry={retry} />
+      </div>
+    );
+  }
+  if (!member) {
+    return (
+      <div>
+        <PageHeader visuallyHidden title={t('nav.household')} />
+        <div className="text-sm text-ash">{t('common.loading')}</div>
+      </div>
+    );
+  }
 
   const visible = SETTINGS_TABS.filter((entry) => entry.access(member).visible);
 
@@ -31,7 +45,7 @@ export default function HouseholdPage() {
       onValueChange={(next) => navigate({ to: '/household/$tab', params: { tab: next } })}
       className="space-y-4"
     >
-      <PageHeader title={t('nav.household')} />
+      <PageHeader visuallyHidden title={t('nav.household')} />
       <TabsList>
         {visible.map((entry) => (
           <TabsTrigger key={entry.id} value={entry.id}>{t(entry.labelKey)}</TabsTrigger>

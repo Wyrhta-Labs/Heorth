@@ -135,7 +135,14 @@ export default function EthelPage() {
     lastDataUpdatedAt.current = updatedAt;
   }, [assetsQuery.data, assetsQuery.dataUpdatedAt]);
 
-  if (retry) return <ErrorState message={t('common.loadFailed')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('ethel.title')} />
+        <ErrorState message={t('common.loadFailed')} onRetry={retry} />
+      </div>
+    );
+  }
 
   const meta = assetsQuery.data?.meta;
 

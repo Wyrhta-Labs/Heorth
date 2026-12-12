@@ -57,6 +57,25 @@ beforeEach(() => {
 });
 
 describe('TasksPage list settings', () => {
+  it('keeps exactly one h1 when the task list fails to load', async () => {
+    mocked(listTasks).mockRejectedValue(new Error('down'));
+    renderWithProviders(<TasksPage />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tasks');
+  });
+
+  it('gives the completion checkbox (only) a 44px hit area on touch', async () => {
+    mocked(listTasks).mockResolvedValue({ data: [
+      { id: 't1', title: 'Water plants', dueAt: null, listName: null },
+    ], meta: { total: 1 } });
+    renderWithProviders(<TasksPage />);
+    const box = await screen.findByRole('checkbox', { name: /water plants/i });
+    expect(box.closest('[data-touch-target]')).toHaveClass('pointer-coarse:size-11');
+    // The title is not part of the completion target.
+    expect(screen.getByText('Water plants').closest('label')).toBeNull();
+  });
+
   it('renders exactly one h1, through PageHeader', async () => {
     renderWithProviders(<TasksPage />);
     await waitFor(() => expect(listTasks).toHaveBeenCalled());

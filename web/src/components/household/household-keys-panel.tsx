@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { MemberAvatar } from '@/components/ui/member-avatar';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
@@ -49,7 +50,7 @@ export default function HouseholdKeysPanel({ readOnly = false }: Props) {
     <div className="space-y-4">
       <p className="text-sm text-ash">{t('settings.householdKeys.intro')}</p>
       {groups.length === 0 ? (
-        <div className="text-sm text-ash py-4 text-center">{t('settings.householdKeys.none')}</div>
+        <EmptyState compact className="items-center py-4 text-center" title={t('settings.householdKeys.none')} />
       ) : (
         groups.map(({ member, keys }) => (
           <section key={member.id} aria-labelledby={`keys-${member.id}`}>

@@ -8,6 +8,7 @@ import { TOKEN_KEY } from '@/api/client';
 import '@/i18n';
 import AppShell from '@/components/layout/app-shell';
 import UpdateBanner from '@/components/pwa/update-banner';
+import { RouteNotFound, RouteError } from '@/components/layout/route-fallback';
 import LoginPage from '@/pages/login';
 import DashboardPage from '@/pages/dashboard';
 import CalendarPage from '@/pages/calendar';
@@ -117,7 +118,12 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-const router = createRouter({ routeTree });
+// Fallback screens carry a page title (one h1) like every other route.
+const router = createRouter({
+  routeTree,
+  defaultNotFoundComponent: RouteNotFound,
+  defaultErrorComponent: RouteError,
+});
 declare module '@tanstack/react-router' {
   interface Register { router: typeof router; }
 }

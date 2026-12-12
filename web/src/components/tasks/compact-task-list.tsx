@@ -50,13 +50,17 @@ export default function CompactTaskList({ tasks, limit = 5, onToggle, highlightD
             isHighlighted(task) ? 'border-ember bg-ember/10' : 'border-tan bg-card',
           )}
         >
-          <input
-            type="checkbox"
-            className="h-5 w-5 shrink-0 accent-ember"
-            checked={false}
-            onChange={() => onToggle(task)}
-            aria-label={t('tasks.completeAria', { title: task.title })}
-          />
+          {/* 44px hit area for the checkbox alone on touch; the title is not a
+              completion target. */}
+          <label data-touch-target className="flex shrink-0 items-center justify-center pointer-coarse:-m-3 pointer-coarse:size-11">
+            <input
+              type="checkbox"
+              className="h-5 w-5 shrink-0 accent-ember"
+              checked={false}
+              onChange={() => onToggle(task)}
+              aria-label={t('tasks.completeAria', { title: task.title })}
+            />
+          </label>
           <span className="flex-1 text-sm text-ink truncate">{task.title}</span>
           {ready && task.dueAt && <span className="text-xs text-ash shrink-0">{formatDate(task.dueAt, zone)}</span>}
         </li>

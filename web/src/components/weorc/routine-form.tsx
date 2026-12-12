@@ -10,6 +10,7 @@ import { useHouseholdMembers } from '@/hooks/use-household';
 import type { RoutineInput } from '@/api/weorc';
 import type { EthelAsset, EthelPlace, IntervalUnit, RoutineMode, RoutineView } from '@/lib/types';
 import { Select } from '@/components/ui/select';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 
 type AnchorKind = 'none' | 'asset' | 'place';
 
@@ -123,27 +124,23 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
         <Input id="routine-notes" value={notes ?? ''} onChange={(e) => setNotes(e.target.value)} />
       </div>
 
-      <div className="space-y-2">
-        <p className="text-sm font-medium">{t('weorc.mode')}</p>
-        <div className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            aria-label="mode-from-completion"
-            checked={mode === 'from_completion'}
-            onChange={() => { setMode('from_completion'); setIntervalTouched(true); }}
-          />
-          <span>{t('weorc.modeFromCompletion', { count: intervalCount || 1, unit: t(`weorc.unit.${intervalUnit}`) })}</span>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <input
-            type="radio"
-            aria-label="mode-fixed"
-            checked={mode === 'fixed'}
-            onChange={() => { setMode('fixed'); setIntervalTouched(true); }}
-          />
-          <span>{t('weorc.modeFixed', { count: intervalCount || 1, unit: t(`weorc.unit.${intervalUnit}`) })}</span>
-        </div>
-      </div>
+      <fieldset className="space-y-1">
+        <legend className="text-sm font-medium">{t('weorc.mode')}</legend>
+        <CheckboxRow
+          type="radio"
+          name="routine-mode"
+          label={t('weorc.modeFromCompletion', { count: intervalCount || 1, unit: t(`weorc.unit.${intervalUnit}`) })}
+          checked={mode === 'from_completion'}
+          onChange={() => { setMode('from_completion'); setIntervalTouched(true); }}
+        />
+        <CheckboxRow
+          type="radio"
+          name="routine-mode"
+          label={t('weorc.modeFixed', { count: intervalCount || 1, unit: t(`weorc.unit.${intervalUnit}`) })}
+          checked={mode === 'fixed'}
+          onChange={() => { setMode('fixed'); setIntervalTouched(true); }}
+        />
+      </fieldset>
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1">
@@ -214,17 +211,12 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
       </div>
 
       <fieldset className="space-y-2">
-        <div className="flex items-center gap-2 text-sm">
-          <input type="radio" aria-label="anchor-none" checked={anchorKind === 'none'} onChange={() => chooseAnchor('none')} />
-          {t('weorc.anchorNone')}
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <input type="radio" aria-label="anchor-asset" checked={anchorKind === 'asset'} onChange={() => chooseAnchor('asset')} />
-          {t('weorc.anchorAsset')}
-        </div>
+        <legend className="text-sm font-medium">{t('weorc.anchorLegend')}</legend>
+        <CheckboxRow type="radio" name="routine-anchor" label={t('weorc.anchorNone')} checked={anchorKind === 'none'} onChange={() => chooseAnchor('none')} />
+        <CheckboxRow type="radio" name="routine-anchor" label={t('weorc.anchorAsset')} checked={anchorKind === 'asset'} onChange={() => chooseAnchor('asset')} />
         {anchorKind === 'asset' && (
           <Select
-            aria-label={t('weorc.anchorAsset')}
+            aria-label={t('weorc.anchorAssetPick')}
             value={anchorAssetId ?? ''}
             onChange={(e) => {
               const value = e.target.value || null;
@@ -242,13 +234,10 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
             ))}
           </Select>
         )}
-        <div className="flex items-center gap-2 text-sm">
-          <input type="radio" aria-label="anchor-place" checked={anchorKind === 'place'} onChange={() => chooseAnchor('place')} />
-          {t('weorc.anchorPlace')}
-        </div>
+        <CheckboxRow type="radio" name="routine-anchor" label={t('weorc.anchorPlace')} checked={anchorKind === 'place'} onChange={() => chooseAnchor('place')} />
         {anchorKind === 'place' && (
           <Select
-            aria-label={t('weorc.anchorPlace')}
+            aria-label={t('weorc.anchorPlacePick')}
             value={anchorPlaceId ?? ''}
             onChange={(e) => setAnchorPlaceId(e.target.value || null)}
           >

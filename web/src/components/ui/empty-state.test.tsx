@@ -31,3 +31,10 @@ describe('EmptyState', () => {
     expect(root).not.toHaveClass('border-dashed');
   });
 });
+
+describe('EmptyState titleClassName', () => {
+  it('lets a display card style the title line', () => {
+    render(<EmptyState compact title="Nothing planned yet" titleClassName="font-serif text-2xl" />);
+    expect(screen.getByText('Nothing planned yet')).toHaveClass('font-serif', 'text-2xl');
+  });
+});

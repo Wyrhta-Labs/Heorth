@@ -68,11 +68,18 @@ export default function MealsPage() {
     toast(t('meals.mealPlanned'), 'success');
   };
 
-  if (retry) return <ErrorState message={t('meals.loadError')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-4">
+        <PageHeader visuallyHidden title={t('nav.meals')} />
+        <ErrorState message={t('meals.loadError')} onRetry={retry} />
+      </div>
+    );
+  }
 
   return (
     <Tabs defaultValue="planner" className="space-y-4">
-      <PageHeader title={t('nav.meals')} />
+      <PageHeader visuallyHidden title={t('nav.meals')} />
       <TabsList>
         <TabsTrigger value="planner">{t('meals.tabs.planner')}</TabsTrigger>
         <TabsTrigger value="library">{t('meals.tabs.recipes')}</TabsTrigger>

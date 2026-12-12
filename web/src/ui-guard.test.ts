@@ -89,6 +89,20 @@ const oldTableImports = (s: Source) => importSpecifiers(s.sf)
 /** What components/ui/ may import inside src/: itself and neutral visual helpers. */
 const UI_ALLOWED_LIBS = new Set(['lib/utils.ts', 'lib/avatar-palette.ts']);
 
+/** Slice 5: the surfaces migrated onto EntityList / ListRow. */
+const ENTITY_LIST_SURFACES = [
+  'pages/tasks.tsx',
+  'components/weorc/occurrence-list.tsx',
+  'components/feoh/import-inbox.tsx',
+  'components/feoh/import-rules.tsx',
+  'components/gewrit/documents-panel.tsx',
+];
+
+/** A <ul>/<ol> whose className (literal or expression) mentions `zebra`. */
+const handRolledZebraLists = (s: Source) => jsxTags(s.sf)
+  .filter((t) => ['ul', 'ol'].includes(tagName(t)) && /\bzebra\b/.test(attrValue(attr(t, 'className')) ?? ''))
+  .map((t) => `${where(s, t)} <${tagName(t)}>`);
+
 const rawSelects = (s: Source) => jsxTags(s.sf).filter((t) => tagName(t) === 'select').map((t) => where(s, t));
 
 /** Local names the shared Select is bound to in a file (`Select`, or an alias). */
@@ -205,6 +219,13 @@ describe('shared UI guard (self-test)', () => {
     expect(oldTableImports(fixture("import { DataTable } from '@/components/ui/data-table';"))).toHaveLength(0);
   });
 
+  it('sees a zebra <ul>/<ol> in a literal or an expression, not a zebra <div> or a string', () => {
+    expect(handRolledZebraLists(fixture('const a = <ul className="zebra space-y-1" />;'))).toHaveLength(1);
+    expect(handRolledZebraLists(fixture("const a = <ol className={cn('zebra', x)}><li /></ol>;"))).toHaveLength(1);
+    expect(handRolledZebraLists(fixture('const a = <div className="zebra" />;'))).toHaveLength(0);
+    expect(handRolledZebraLists(fixture("const s = '<ul className=\"zebra\">';"))).toHaveLength(0);
+  });
+
   it('import boundary sees dynamic import() and type-only imports', () => {
     const ui = (code: string): Source => ({ ...fixture(code), rel: 'components/ui/x.tsx', path: join(SRC, 'components/ui/x.tsx') });
     expect(uiBoundaryViolations(ui("const m = import('@/api/client');"))).toHaveLength(1);
@@ -242,6 +263,14 @@ describe('shared UI guard', () => {
   it('every Select has label syntax (heuristic; accessible names are asserted in the page tests)', () => {
     const offenders = sources.filter((x) => !x.rel.startsWith('components/ui/')).flatMap(selectsWithoutLabelSyntax);
     expect(offenders).toEqual([]);
+  });
+
+  it('the Slice 5 list surfaces use EntityList, with no hand-rolled zebra <ul>/<ol>', () => {
+    const surfaces = ENTITY_LIST_SURFACES.map((rel) => sources.find((s) => s.rel === rel));
+    expect(surfaces.filter((s) => !s).length).toBe(0);
+    const offenders = surfaces.flatMap((s) => handRolledZebraLists(s!));
+    const withoutEntityList = surfaces.filter((s) => !jsxTags(s!.sf).some((t) => tagName(t) === 'EntityList')).map((s) => s!.rel);
+    expect({ offenders, withoutEntityList }).toEqual({ offenders: [], withoutEntityList: [] });
   });
 
   it('components/ui/ imports nothing from the domain (resolved paths, incl. dynamic and type imports)', () => {

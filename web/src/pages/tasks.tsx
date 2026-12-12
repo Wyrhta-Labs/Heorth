@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CheckboxRow } from '@/components/ui/checkbox-row';
+import { EntityList, ListRow } from '@/components/patterns/entity-list';
 import { useToast } from '@/components/ui/toast';
 import { retryOf } from '@/lib/query-error';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -115,36 +116,44 @@ export default function TasksPage() {
             <h2 className={`text-sm font-semibold uppercase tracking-wide ${b === 'overdue' ? 'text-danger' : 'text-muted'}`}>
               {BUCKET_LABELS[b]}
             </h2>
-            <ul className="zebra space-y-1">
-              {buckets[b].map((task) => (
-                <li key={task.id} className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 pointer-coarse:min-h-11">
-                  {/* The wrapper widens only the checkbox's own hit area to 44px on
-                      touch; the title is deliberately not a completion target.
-                      Vertically it reaches into the 44px row; horizontally it
-                      takes 12px each side (the row's 12px padding on the left,
-                      the 12px gap on the right), so it ends where the title
-                      begins and never overlaps it. */}
-                  <label data-touch-target className="flex shrink-0 items-center justify-center pointer-coarse:-mx-3 pointer-coarse:-my-3.5 pointer-coarse:size-11">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-line-strong accent-ember"
-                      checked={false}
-                      onChange={() => void onToggle(task)}
-                      aria-label={t('tasks.completeAria', { title: task.title })}
-                    />
-                  </label>
-                  <span className="flex-1 text-sm">{task.title}</span>
-                  {ready && task.dueAt && (
-                    <span className={`text-xs ${b === 'overdue' ? 'text-danger' : 'text-muted'}`}>
-                      {formatDate(task.dueAt, zone)}
-                    </span>
+            <EntityList
+              items={buckets[b]}
+              getKey={(task) => task.id}
+              renderItem={(task) => (
+                <ListRow
+                  leading={(
+                    // The wrapper widens only the checkbox's own hit area to 44px on
+                    // touch; the title is deliberately not a completion target.
+                    // Vertically it reaches into the 44px row; horizontally it
+                    // takes 12px each side (the row's 12px padding on the left,
+                    // the 12px gap on the right), so it ends where the title
+                    // begins and never overlaps it.
+                    <label data-touch-target className="flex shrink-0 items-center justify-center pointer-coarse:-mx-3 pointer-coarse:-my-3.5 pointer-coarse:size-11">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-line-strong accent-ember"
+                        checked={false}
+                        onChange={() => void onToggle(task)}
+                        aria-label={t('tasks.completeAria', { title: task.title })}
+                      />
+                    </label>
                   )}
-                  {task.listName && (
-                    <span className="text-xs rounded bg-surface-3 px-2 py-0.5 text-muted">{task.listName}</span>
+                  primary={<span className="text-sm">{task.title}</span>}
+                  trailing={(
+                    <>
+                      {ready && task.dueAt && (
+                        <span className={`text-xs ${b === 'overdue' ? 'text-danger' : 'text-muted'}`}>
+                          {formatDate(task.dueAt, zone)}
+                        </span>
+                      )}
+                      {task.listName && (
+                        <span className="text-xs rounded bg-surface-3 px-2 py-0.5 text-muted">{task.listName}</span>
+                      )}
+                    </>
                   )}
-                </li>
-              ))}
-            </ul>
+                />
+              )}
+            />
           </section>
         ) : null,
       )}

@@ -33,7 +33,7 @@ const listing = (...rows: unknown[]) => ({ data: rows, meta: { total: rows.lengt
 // appearance: if a future change conditionally added error styling for
 // `projectionError`, the affected row's class attribute would stop matching
 // this literal and the assertions below would fail.
-const ROW_CLASS = 'flex items-center justify-between gap-3 rounded-md border border-tan bg-card px-3 py-2';
+const ROW_CLASS = 'flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 pointer-coarse:min-h-11 border-tan bg-card';
 
 function renderWeorc() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

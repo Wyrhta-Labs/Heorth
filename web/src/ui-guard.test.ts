@@ -71,8 +71,20 @@ const NO_PAGE_HEADER = new Set(['pages/hearth.tsx', 'pages/login.tsx']);
 /** Raw h1 allowed: the two routes above, and the router's root fallbacks (stock output + one h1). */
 const RAW_H1_ALLOWED = new Set([...NO_PAGE_HEADER, 'components/layout/route-fallback.tsx']);
 
-/** Interim: semantic table markup allowed until Slice 3's DataTable. */
-const RAW_TABLE_ALLOWED = new Set(['components/ui/table.tsx', 'components/meals/week-planner.tsx']);
+/** Semantic table markup: only the shared DataTable, and the meal week planner's matrix. */
+const RAW_TABLE_ALLOWED = new Set(['components/ui/data-table.tsx', 'components/meals/week-planner.tsx']);
+const TABLE_TAGS = ['table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'];
+
+/** The pre-DataTable wrapper, deleted in Slice 3; nothing may bring it back. */
+const OLD_TABLE_WRAPPER = /^components\/ui\/table(\.tsx?)?$/;
+
+const rawTableTags = (s: Source) => jsxTags(s.sf)
+  .filter((t) => TABLE_TAGS.includes(tagName(t)))
+  .map((t) => `${where(s, t)} <${tagName(t)}>`);
+
+const oldTableImports = (s: Source) => importSpecifiers(s.sf)
+  .filter((spec) => OLD_TABLE_WRAPPER.test(resolveImport(s, spec.text) ?? ''))
+  .map((spec) => `${where(s, spec)} ${spec.text}`);
 
 /** What components/ui/ may import inside src/: itself and neutral visual helpers. */
 const UI_ALLOWED_LIBS = new Set(['lib/utils.ts', 'lib/avatar-palette.ts']);
@@ -186,6 +198,13 @@ describe('shared UI guard (self-test)', () => {
     expect(selectsWithoutLabelSyntax(fixture(code))).toHaveLength(1);
   });
 
+  it('sees every kind of raw table cell and imports of the old table wrapper', () => {
+    expect(rawTableTags(fixture('const a = <table><colgroup><col /></colgroup><tbody><tr><td /><th>x</th></tr></tbody></table>;'))).toHaveLength(7);
+    expect(rawTableTags(fixture("const s = '<td>'; // <table>"))).toHaveLength(0);
+    expect(oldTableImports(fixture("import { Table } from '@/components/ui/table';"))).toHaveLength(1);
+    expect(oldTableImports(fixture("import { DataTable } from '@/components/ui/data-table';"))).toHaveLength(0);
+  });
+
   it('import boundary sees dynamic import() and type-only imports', () => {
     const ui = (code: string): Source => ({ ...fixture(code), rel: 'components/ui/x.tsx', path: join(SRC, 'components/ui/x.tsx') });
     expect(uiBoundaryViolations(ui("const m = import('@/api/client');"))).toHaveLength(1);
@@ -201,13 +220,13 @@ describe('shared UI guard', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('no raw table markup outside the table wrapper (week planner allowed until Slice 3)', () => {
-    const offenders = sources
-      .filter((s) => !RAW_TABLE_ALLOWED.has(s.rel))
-      .flatMap((s) => jsxTags(s.sf)
-        .filter((t) => ['table', 'thead', 'tbody', 'tr'].includes(tagName(t)))
-        .map((t) => `${where(s, t)} <${tagName(t)}>`));
+  it('no raw table markup outside DataTable (the meal week planner may use semantic table markup)', () => {
+    const offenders = sources.filter((s) => !RAW_TABLE_ALLOWED.has(s.rel)).flatMap(rawTableTags);
     expect(offenders).toEqual([]);
+  });
+
+  it('nothing imports the old ui/table wrapper', () => {
+    expect(sources.flatMap(oldTableImports)).toEqual([]);
   });
 
   it('no local select class constant in pages or components', () => {

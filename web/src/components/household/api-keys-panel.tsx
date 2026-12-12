@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { DataTable, type Column } from '@/components/ui/data-table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogFooter } from '@/components/ui/dialog';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '@/hooks/use-api-keys';
 import { useToast } from '@/components/ui/toast';
 import { useFormatters } from '@/hooks/use-formatters';
+import type { ApiKey } from '@/lib/types';
 
 interface Props {
   /**
@@ -23,7 +24,7 @@ export default function ApiKeysPanel({ readOnly = false }: Props) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { formatDate } = useFormatters();
-  const { data } = useApiKeys();
+  const { data, isLoading } = useApiKeys();
   const create = useCreateApiKey();
   const revoke = useRevokeApiKey();
   const keys = data?.data ?? [];
@@ -57,6 +58,27 @@ export default function ApiKeysPanel({ readOnly = false }: Props) {
     toast(t('settings.apiKeys.revoked'), 'success');
   };
 
+  // The member's own keys in the API's order; no sort control (none existed).
+  const columns: Column<ApiKey>[] = [
+    { id: 'name', header: t('settings.apiKeys.headerName'), cell: (k) => k.name },
+    { id: 'prefix', header: t('settings.apiKeys.headerPrefix'), cell: (k) => <code className="text-xs bg-linen px-1.5 py-0.5 rounded">{k.prefix}…</code> },
+    {
+      id: 'lastUsed', header: t('settings.apiKeys.headerLastUsed'), className: 'text-ash',
+      cell: (k) => k.lastUsedAt ? <time dateTime={k.lastUsedAt}>{formatDate(k.lastUsedAt)}</time> : t('settings.apiKeys.never'),
+    },
+  ];
+  if (!readOnly) {
+    columns.push({
+      id: 'actions', header: t('common.actions'), hideHeader: true, className: 'w-12',
+      cell: (k) => (
+        <Button variant="ghost" size="icon" className="text-danger" aria-label={t('settings.apiKeys.revokeLabel', { name: k.name })}
+          onClick={() => handleRevoke(k.id, k.name)} disabled={revoke.isPending}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      ),
+    });
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
@@ -65,29 +87,14 @@ export default function ApiKeysPanel({ readOnly = false }: Props) {
           <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="h-4 w-4" /> {t('settings.apiKeys.newKey')}</Button>
         )}
       </div>
-      {keys.length === 0 ? (
-        <EmptyState compact className="items-center py-4 text-center" title={t('settings.apiKeys.none')} />
-      ) : (
-        <Table>
-          <TableHeader><TableRow><TableHead>{t('settings.apiKeys.headerName')}</TableHead><TableHead>{t('settings.apiKeys.headerPrefix')}</TableHead><TableHead>{t('settings.apiKeys.headerLastUsed')}</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
-          <TableBody>
-            {keys.map((k) => (
-              <TableRow key={k.id}>
-                <TableCell className="font-medium">{k.name}</TableCell>
-                <TableCell><code className="text-xs bg-linen px-1.5 py-0.5 rounded">{k.prefix}…</code></TableCell>
-                <TableCell className="text-sm text-ash">{k.lastUsedAt ? formatDate(k.lastUsedAt) : t('settings.apiKeys.never')}</TableCell>
-                <TableCell>
-                  {!readOnly && (
-                    <Button variant="ghost" size="icon" className="text-danger" onClick={() => handleRevoke(k.id, k.name)} disabled={revoke.isPending}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
+      <DataTable
+        columns={columns}
+        rows={keys}
+        getRowKey={(k) => k.id}
+        loading={isLoading}
+        empty={<EmptyState compact className="items-center py-4 text-center" title={t('settings.apiKeys.none')} />}
+        caption={t('settings.apiKeys.title')}
+      />
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent>

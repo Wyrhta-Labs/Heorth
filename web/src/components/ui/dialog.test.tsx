@@ -157,6 +157,31 @@ describe('Dialog focus management', () => {
     expect(screen.getByText('open')).toHaveFocus();
   });
 
+  it('restores focus to the successor with the same data-focus-key when the opener was replaced', async () => {
+    const user = userEvent.setup();
+    function Swapping() {
+      const [open, setOpen] = useState(false);
+      const [variant, setVariant] = useState<'a' | 'b'>('a');
+      return (
+        <>
+          {/* Different element types, so React replaces the node rather than reusing it. */}
+          {variant === 'a'
+            ? <button data-focus-key="cell-1" onClick={() => setOpen(true)}>open</button>
+            : <a href="#cell" data-focus-key="cell-1">open again</a>}
+          <button data-focus-key="cell-2">other</button>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogContent><button onClick={() => setVariant('b')}>swap</button></DialogContent>
+          </Dialog>
+        </>
+      );
+    }
+    render(<Swapping />);
+    await user.click(screen.getByText('open'));
+    await user.click(screen.getByText('swap'));
+    await user.keyboard('{Escape}');
+    expect(screen.getByText('open again')).toHaveFocus();
+  });
+
   it('traps only in the topmost of stacked dialogs and restores into the lower one', async () => {
     const user = userEvent.setup();
     function Two() {

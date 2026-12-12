@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
+import { DataTable, type Column } from '@/components/ui/data-table';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -13,7 +13,10 @@ import { useIntegrationsStatus } from '@/hooks/use-m365';
 import { triggerIntegrationsSync } from '@/api/m365';
 import { useFormatters } from '@/hooks/use-formatters';
 import type { Member } from '@/lib/types';
+import type { IntegrationConnection } from '@/api/m365';
+import type { FeedStatus } from '@/lib/hearth';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 
 interface Props {
   /** Presentation only — `POST /integrations/sync` is admin-gated server-side. */
@@ -60,7 +63,33 @@ export default function ConnectionsPanel({ readOnly = false }: Props) {
   };
 
   const lastSync = (iso: string | null) => (iso ? `${formatDate(iso)} ${formatTime(iso)}` : t('settings.connectionsPanel.none'));
+  const syncTime = (iso: string | null) => (iso ? <time dateTime={iso}>{lastSync(iso)}</time> : lastSync(iso));
   const statusLabel = (status: string) => t(`settings.connectionsPanel.status.${status}`, { defaultValue: status });
+
+  // A failed request with no earlier answer; a failed background refetch keeps the last data.
+  const failed = statusQuery.isError && !statusQuery.data;
+
+  // Read-only health overview in the API's order; nothing to sort today.
+  const connectionColumns: Column<IntegrationConnection>[] = [
+    { id: 'member', header: t('settings.connectionsPanel.member'), cell: (c) => membersById.get(c.memberId)?.displayName ?? c.memberId },
+    { id: 'provider', header: t('settings.connectionsPanel.provider'), cell: (c) => <Badge variant="outline">{c.provider}</Badge> },
+    { id: 'account', header: t('settings.connectionsPanel.account'), cell: (c) => c.accountLabel },
+    { id: 'status', header: t('settings.connectionsPanel.statusHeader'), cell: (c) => statusLabel(c.status) },
+    { id: 'lastSync', header: t('settings.connectionsPanel.lastSync'), cell: (c) => syncTime(c.lastRefreshSuccessAt) },
+    { id: 'lastError', header: t('settings.connectionsPanel.lastError'), cell: (c) => c.lastRefreshError ?? t('settings.connectionsPanel.none') },
+  ];
+  const feedColumns: Column<FeedStatus>[] = [
+    { id: 'feed', header: t('settings.connectionsPanel.feed'), className: 'break-all', cell: (f) => f.feedKey },
+    {
+      id: 'status', header: t('settings.connectionsPanel.feedStatus'),
+      cell: (f) => f.consecutiveFailures > 0
+        ? <Badge variant="destructive">{t('settings.connectionsPanel.feedFailing')}</Badge>
+        : <Badge variant="success">{t('settings.connectionsPanel.feedOk')}</Badge>,
+    },
+    { id: 'lastSync', header: t('settings.connectionsPanel.lastSync'), cell: (f) => syncTime(f.lastSuccessAt) },
+    { id: 'lastError', header: t('settings.connectionsPanel.lastError'), cell: (f) => f.lastError ?? t('settings.connectionsPanel.none') },
+    { id: 'failures', header: t('settings.connectionsPanel.consecutiveFailures'), numeric: true, cell: (f) => f.consecutiveFailures },
+  ];
 
   return (
     <div className="space-y-4">
@@ -72,74 +101,41 @@ export default function ConnectionsPanel({ readOnly = false }: Props) {
         </div>
       )}
 
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.title')}</CardTitle></CardHeader>
-        <CardContent>
-          {connections.length === 0 ? (
-            <EmptyState compact title={t('settings.connectionsPanel.noConnections')} />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t('settings.connectionsPanel.member')}</TableHead>
-                  <TableHead>{t('settings.connectionsPanel.provider')}</TableHead>
-                  <TableHead>{t('settings.connectionsPanel.account')}</TableHead>
-                  <TableHead>{t('settings.connectionsPanel.statusHeader')}</TableHead>
-                  <TableHead>{t('settings.connectionsPanel.lastSync')}</TableHead>
-                  <TableHead>{t('settings.connectionsPanel.lastError')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {connections.map((c) => (
-                  <TableRow key={`${c.memberId}:${c.provider}`}>
-                    <TableCell>{membersById.get(c.memberId)?.displayName ?? c.memberId}</TableCell>
-                    <TableCell><Badge variant="outline">{c.provider}</Badge></TableCell>
-                    <TableCell>{c.accountLabel}</TableCell>
-                    <TableCell>{statusLabel(c.status)}</TableCell>
-                    <TableCell>{lastSync(c.lastRefreshSuccessAt)}</TableCell>
-                    <TableCell>{c.lastRefreshError ?? t('settings.connectionsPanel.none')}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      {failed ? (
+        // No answer yet: neither list may claim to be empty. One shared retry.
+        <ErrorState compact message={t('common.loadFailed')} onRetry={() => void statusQuery.refetch()} />
+      ) : (<>
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.title')}</CardTitle></CardHeader>
+          <CardContent>
+            <DataTable
+              columns={connectionColumns}
+              rows={connections}
+              getRowKey={(c) => `${c.memberId}:${c.provider}`}
+              loading={statusQuery.isLoading}
+              empty={<EmptyState compact title={t('settings.connectionsPanel.noConnections')} />}
+              caption={t('settings.connectionsPanel.title')}
+              density="compact"
+            />
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.feedsTitle')}</CardTitle></CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('settings.connectionsPanel.feed')}</TableHead>
-                <TableHead>{t('settings.connectionsPanel.feedStatus')}</TableHead>
-                <TableHead>{t('settings.connectionsPanel.lastSync')}</TableHead>
-                <TableHead>{t('settings.connectionsPanel.lastError')}</TableHead>
-                <TableHead>{t('settings.connectionsPanel.consecutiveFailures')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {feeds.map((f) => {
-                const failing = f.consecutiveFailures > 0;
-                return (
-                  <TableRow key={f.feedKey} className={failing ? 'bg-danger-bg' : undefined}>
-                    <TableCell>{f.feedKey}</TableCell>
-                    <TableCell>
-                      <Badge variant={failing ? 'destructive' : 'success'}>
-                        {failing ? t('settings.connectionsPanel.feedFailing') : t('settings.connectionsPanel.feedOk')}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{lastSync(f.lastSuccessAt)}</TableCell>
-                    <TableCell>{f.lastError ?? t('settings.connectionsPanel.none')}</TableCell>
-                    <TableCell>{f.consecutiveFailures}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.feedsTitle')}</CardTitle></CardHeader>
+          <CardContent>
+            <DataTable
+              columns={feedColumns}
+              rows={feeds}
+              getRowKey={(f) => f.feedKey}
+              loading={statusQuery.isLoading}
+              empty={<EmptyState compact title={t('settings.connectionsPanel.noFeeds')} />}
+              rowClassName={(f) => (f.consecutiveFailures > 0 ? 'bg-danger-bg' : undefined)}
+              caption={t('settings.connectionsPanel.feedsTitle')}
+              density="compact"
+            />
+          </CardContent>
+        </Card>
+      </>)}
     </div>
   );
 }

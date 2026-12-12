@@ -7,7 +7,11 @@
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
     "loadFailed": "Das konnte gerade nicht geladen werden.",
-    "checkConnection": "Prüf deine Verbindung und versuch es nochmal."
+    "checkConnection": "Prüf deine Verbindung und versuch es nochmal.",
+    "actions": "Aktionen",
+    "sortBy": "Sortieren nach",
+    "sortAscending": "aufsteigend",
+    "sortDescending": "absteigend"
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },
@@ -241,6 +245,8 @@
     "mealPlanned": "Essen geplant",
     "leftoversFreeText": "Reste (Freitext)",
     "leftovers": "Reste",
+    "notPlanned": "nicht geplant",
+    "cellLabel": "{{day}}, {{slot}}: {{content}}",
     "listGenerated": "Liste erstellt",
     "loadError": "Deine Mahlzeiten konnten nicht geladen werden.",
     "loadMore": "Mehr laden",
@@ -340,6 +346,7 @@
       "difference": "Differenz: {{amount}}",
       "laterTransactions": "Es gibt neuere Buchungen – mit dem heutigen Datum abgleichen.",
       "loadMore": "Mehr laden",
+      "noTransactions": "Noch keine Buchungen auf diesem Konto.",
       "envelopeRequired": "Wähle einen Umschlag, auf den die Differenz gebucht wird"
     },
     "import": {
@@ -451,7 +458,9 @@
       "removeLastAdminError": "Der letzte Admin kann nicht entfernt werden",
       "removeFailed": "Mitglied konnte nicht entfernt werden",
       "removeConfirm": "{{name}} entfernen?",
-      "roleFor": "Rolle von {{name}}"
+      "roleFor": "Rolle von {{name}}",
+      "editLabel": "{{name}} bearbeiten",
+      "removeLabel": "{{name}} entfernen"
     },
     "form": {
       "displayName": "Anzeigename *",
@@ -475,6 +484,7 @@
       "headerName": "Name",
       "headerPrefix": "Präfix",
       "headerLastUsed": "Zuletzt verwendet",
+      "revokeLabel": "{{name}} widerrufen",
       "never": "Nie",
       "created": "API-Schlüssel erstellt",
       "revoked": "API-Schlüssel widerrufen",
@@ -497,7 +507,8 @@
       "staleHint": "90 Tage nicht verwendet, oder 30 Tage nach dem Erstellen nie verwendet.",
       "headerCreated": "Erstellt",
       "revokeConfirm": "API-Schlüssel „{{name}}“ von {{member}} widerrufen? Was ihn nutzt, funktioniert dann nicht mehr.",
-      "revokeLabel": "{{name}} widerrufen"
+      "revokeLabel": "{{name}} widerrufen",
+      "tableCaption": "API-Schlüssel von {{name}}"
     },
     "connectionsPanel": {
       "title": "Verbindungen",
@@ -523,7 +534,8 @@
       "consecutiveFailures": "Aufeinanderfolgende Fehlversuche",
       "feedOk": "OK",
       "feedFailing": "Fehlerhaft",
-      "none": "—"
+      "none": "—",
+      "noFeeds": "Noch keine Feeds synchronisiert."
     }
   },
   "library": {

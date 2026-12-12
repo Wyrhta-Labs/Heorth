@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { useLedgerPages } from '@/hooks/use-feoh';
 import { useFormatters } from '@/hooks/use-formatters';
 
@@ -13,7 +14,12 @@ interface Props { accountId: string; }
 export default function LedgerView({ accountId }: Props) {
   const { t } = useTranslation();
   const { formatMoney, formatDate } = useFormatters();
-  const { items: entries, meta, hasMore, loadMore, isFetching } = useLedgerPages(accountId);
+  const { items: entries, meta, hasMore, loadMore, isFetching, isError, reset } = useLedgerPages(accountId);
+
+  // A failed load - including the offset-0 reload after a reconciliation -
+  // leaves pages that may be stale: offer only a retry, which restarts at
+  // offset 0, never a Load more on top of them.
+  if (isError) return <ErrorState compact message={t('common.loadFailed')} onRetry={() => void reset()} />;
 
   return (
     <div className="space-y-2">

@@ -4,10 +4,14 @@ import * as api from '@/api/ethel';
 import type { EthelAsset, ListMeta } from '@/lib/types';
 import { usePagedList, restartPagedList } from '@/hooks/use-paged-list';
 
-/** Restart the asset list at offset 0 and invalidate everything else under
- *  the `ethel` key, as every asset-list-changing write did before paging. */
+const ASSET_LIST_KEY = [...QUERY_KEYS.ethel, 'list'] as const;
+
+/** Restart the asset list at offset 0, and invalidate everything else under
+ *  the `ethel` key (places, the open asset) as every asset-list-changing
+ *  write did before paging. Only the list's own requests are cancelled. */
 function restartAssets(qc: ReturnType<typeof useQueryClient>): Promise<void> {
-  return restartPagedList(qc, QUERY_KEYS.ethel);
+  void qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel, predicate: (q) => q.queryKey[1] !== 'list' });
+  return restartPagedList(qc, ASSET_LIST_KEY);
 }
 
 export type EthelAssetFilters = Omit<NonNullable<Parameters<typeof api.listAssets>[0]>, 'limit' | 'offset'>;
@@ -21,7 +25,7 @@ export type EthelAssetFilters = Omit<NonNullable<Parameters<typeof api.listAsset
  */
 export function useEthelAssetPages(filters: EthelAssetFilters) {
   return usePagedList<EthelAsset, ListMeta>({
-    queryKey: [...QUERY_KEYS.ethel, 'list', filters],
+    queryKey: [...ASSET_LIST_KEY, filters],
     fetchPage: ({ limit, offset }) => api.listAssets({ ...filters, limit, offset }),
     limit: ETHEL_PAGE_SIZE,
   });
@@ -77,23 +81,19 @@ export function useAsset(id: string) {
   });
 }
 
-/** Every detail mutation restarts the whole `ethel` key, not just this
- *  asset: the list's `hasFacility` / `servesPlaceId` filters change the moment
- *  a detail row appears or goes, so a loaded page is stale either way. The
- *  asset key is a child of `ethel`, so the restart's invalidation covers it -
- *  it is named explicitly all the same, because that is the key the open
- *  panel actually reads (cancelRefetch:false joins the restart's refetch
- *  rather than cancelling it). */
-function invalidateDetail(qc: ReturnType<typeof useQueryClient>, id: string): void {
+/** Every detail mutation restarts the asset list, not just this asset: the
+ *  list's `hasFacility` / `servesPlaceId` filters change the moment a detail
+ *  row appears or goes, so a loaded page is stale either way. restartAssets
+ *  also invalidates the open asset's own key. */
+function invalidateDetail(qc: ReturnType<typeof useQueryClient>): void {
   void restartAssets(qc);
-  void qc.invalidateQueries({ queryKey: [...QUERY_KEYS.ethel, 'asset', id] }, { cancelRefetch: false });
 }
 
 export function useUpsertVehicle() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: api.VehicleInput }) => api.upsertVehicle(id, input),
-    onSuccess: (_, vars) => invalidateDetail(qc, vars.id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -101,7 +101,7 @@ export function useDeleteVehicle() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteVehicle(id),
-    onSuccess: (_, id) => invalidateDetail(qc, id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -109,7 +109,7 @@ export function useUpsertFacility() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: api.FacilityInput }) => api.upsertFacility(id, input),
-    onSuccess: (_, vars) => invalidateDetail(qc, vars.id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -117,7 +117,7 @@ export function useDeleteFacility() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteFacility(id),
-    onSuccess: (_, id) => invalidateDetail(qc, id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -131,7 +131,6 @@ export function usePlaces() {
  *  way. */
 function invalidatePlaces(qc: ReturnType<typeof useQueryClient>): void {
   void restartAssets(qc);
-  void qc.invalidateQueries({ queryKey: QUERY_KEYS.ethelPlaces }, { cancelRefetch: false });
 }
 
 export function useCreatePlace() {

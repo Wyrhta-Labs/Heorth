@@ -527,4 +527,28 @@ describe('EthelPage paging after a mutation', () => {
 
     await expectRestartThenLoadMore();
   });
+
+  it('shows the retry when the restart after a mutation fails, and retrying restarts at offset 0', async () => {
+    await loadTwoPages();
+    let down = true;
+    listAssets.mockImplementation((p: { offset: number }) => (down
+      ? Promise.reject(new Error('server down'))
+      : Promise.resolve({ data: rows.slice(p.offset, p.offset + 1), meta: { total: rows.length, limit: 50, offset: p.offset } })));
+    createAsset.mockImplementation(() => {
+      rows = after;
+      return Promise.resolve({ data: after[1] });
+    });
+
+    fireEvent.click(screen.getByText('Add asset'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Axe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const retry = await screen.findByRole('button', { name: /try again/i });
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(offsets()).toEqual([0]);
+
+    down = false;
+    listAssets.mockClear();
+    fireEvent.click(retry);
+    await expectRestartThenLoadMore();
+  });
 });

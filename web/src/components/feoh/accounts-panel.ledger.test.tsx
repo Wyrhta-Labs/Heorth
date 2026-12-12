@@ -69,21 +69,31 @@ describe('AccountsPanel header and ledger share one first page', () => {
     expect(getAccountLedger).toHaveBeenCalledTimes(1);
   });
 
-  it('a reconciliation reloads the shared first page once, for the header and the open ledger', async () => {
-    getAccountLedger.mockResolvedValue({ data: [before], meta: meta(250) });
+  it('a reconciliation with two pages loaded reloads only the shared first page, for the header and the open ledger', async () => {
+    const rent: LedgerEntry = { transactionId: 't0', date: '2026-07-01', payee: 'Rent', memo: null, delta: -900, balance: -650 };
+    // One row per page, two pages: the ledger's second page starts at offset 1.
+    const pageOf = (rows: LedgerEntry[], end: number) => (_id: string, p: { offset: number }) =>
+      Promise.resolve({ data: rows.slice(p.offset, p.offset + 1), meta: { ...meta(end), total: rows.length, offset: p.offset } });
+    getAccountLedger.mockImplementation(pageOf([before, rent], 250));
     reconcileAccount.mockImplementation(() => {
-      getAccountLedger.mockResolvedValue({ data: [after], meta: meta(200) });
+      getAccountLedger.mockImplementation(pageOf([after, rent], 200));
       return Promise.resolve({ data: { difference: -50, transaction: null } });
     });
     renderPanel();
     fireEvent.click(await screen.findByText('Checking'));
     expect(await screen.findByText('Market')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Rent')).toBeInTheDocument();
+    const offsets = () => getAccountLedger.mock.calls.map((c) => (c[1] as { offset: number }).offset);
+    expect(offsets()).toEqual([0, 1]);
 
-    await reconcile();
+    await reconcile(); // the real useReconcileAccount, through the dialog
     expect(await screen.findByText('Kassensturz adjustment')).toBeInTheDocument();
     expect(screen.queryByText('Market')).not.toBeInTheDocument();
-    expect(getAccountLedger).toHaveBeenCalledTimes(2);
-    expect(getAccountLedger.mock.calls.map((c) => c[1])).toEqual([{ limit: 50, offset: 0 }, { limit: 50, offset: 0 }]);
+    // The appended page is gone and only offset 0 was requested again.
+    expect(screen.queryByText('Rent')).not.toBeInTheDocument();
+    expect(offsets()).toEqual([0, 1, 0]);
+    expect(getAccountLedger.mock.calls.every((c) => (c[1] as { limit: number }).limit === 50)).toBe(true);
   });
 
   it('expanding while the reconciliation reload is in flight shows the reloaded page, not the invalidated one', async () => {

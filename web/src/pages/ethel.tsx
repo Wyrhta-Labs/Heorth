@@ -67,7 +67,9 @@ export default function EthelPage() {
   const createAsset = useCreateAsset();
   const placesQuery = usePlaces();
   const places = placesQuery.data?.data ?? [];
-  const retry = retryOf(assetsQuery);
+  // Retrying restarts the list at offset 0: after a failed load the loaded
+  // pages may be stale, so appending to them could duplicate or skip rows.
+  const retry = retryOf({ isError: assetsQuery.isError, refetch: assetsQuery.reset });
 
   // A remembered place may have been deleted since: once the places are
   // known, drop it (and the toggle that only makes sense with a place)

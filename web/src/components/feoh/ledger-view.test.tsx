@@ -151,4 +151,38 @@ describe('LedgerView', () => {
     expect(screen.getByText('Kassensturz adjustment')).toBeInTheDocument();
     expect(offsets()).toEqual([0, 1, 0, 1]);
   });
+
+  it('shows a retry instead of Load more when the offset-0 reload after a reconciliation fails, and retrying restarts at offset 0', async () => {
+    let phase: 'before' | 'down' | 'after' = 'before';
+    getAccountLedger.mockImplementation((_id: string, params: { offset?: number } = {}) => {
+      const off = params.offset ?? 0;
+      if (phase === 'down') return Promise.reject(new Error('server down'));
+      const rows = phase === 'before' ? page1.concat(page2) : [
+        { transactionId: 't3', date: '2026-08-16', payee: 'Kassensturz adjustment', memo: null, delta: -50, balance: 200 },
+        { transactionId: 't4', date: '2026-06-01', payee: 'Utilities', memo: null, delta: -80, balance: 120 },
+      ];
+      return Promise.resolve({ data: rows.slice(off, off + 1), meta: meta({ total: 2, offset: off }) });
+    });
+    const offsets = () => getAccountLedger.mock.calls.map((c) => (c[1] as { offset: number }).offset);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={qc}><LedgerView accountId="a1" /></QueryClientProvider>);
+
+    expect(await screen.findByText('Market')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Rent')).toBeInTheDocument();
+
+    phase = 'down';
+    await act(() => restartPagedList(qc, ['ledger', 'a1']));
+    const retry = await screen.findByRole('button', { name: /try again/i });
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(offsets()).toEqual([0, 1, 0]);
+
+    phase = 'after';
+    fireEvent.click(retry);
+    expect(await screen.findByText('Kassensturz adjustment')).toBeInTheDocument();
+    expect(offsets()).toEqual([0, 1, 0, 0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Utilities')).toBeInTheDocument();
+    expect(offsets()).toEqual([0, 1, 0, 0, 1]);
+  });
 });

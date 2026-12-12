@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   focusManager,
   hashKey,
+  onlineManager,
   useInfiniteQuery,
   useQueryClient,
   type InfiniteData,
@@ -37,18 +38,20 @@ export interface PagedList<T, M> {
   total: number;
   /** The most recently fetched page's meta. */
   meta: M | undefined;
-  /** The server has rows beyond the loaded ones. */
+  /** The server has rows beyond the loaded ones, and the loaded pages are
+   *  safe to append to (not errored). */
   hasMore: boolean;
-  /** Append the next page. Does nothing while any request for this list is running. */
+  /** Append the next page. Does nothing while any request for this list is
+   *  running, or while the list is errored or invalidated: the loaded pages
+   *  may then be stale, and appending to them would duplicate or skip rows. */
   loadMore: () => void;
   isLoading: boolean;
   /** Any request for this list is running; Load more should be disabled. */
   isFetching: boolean;
   isError: boolean;
   error: Error | null;
-  /** Refetch every loaded page (what an error retry wants). */
-  refetch: () => void;
-  /** Drop the appended pages and reload the first page. */
+  /** Drop the appended pages and reload the first page - also the retry for
+   *  an error, which must not append to pages that may be stale. */
   reset: () => Promise<void>;
 }
 
@@ -108,8 +111,8 @@ function entryNeedsRestart(query: Query | undefined, staleTime: number): boolean
  * offset is below the server's `meta.total`.
  *
  * The query key is the scope. Entering a scope - including coming back to one
- * that is still cached with pages appended - and regaining window focus with
- * stale data start at offset 0 (see `restartPagedList`). An ordinary
+ * that is still cached with pages appended - and regaining focus or the
+ * network with stale or failed data start at offset 0 (see `restartPagedList`). An ordinary
  * invalidation refetches every loaded page; writes that can move rows between
  * pages call `restartPagedList` instead.
  */
@@ -121,28 +124,35 @@ export function usePagedList<T, M extends { total: number } = { total: number }>
   const hash = hashKey(queryKey);
   const defaultStale = qc.getDefaultOptions().queries?.staleTime;
   const staleTime = options.staleTime ?? (typeof defaultStale === 'number' ? defaultStale : 0);
-  const keyRef = useRef(queryKey);
-  keyRef.current = queryKey;
+  /** Restart this list (by the cached query's own key) when `needed` says so. */
+  const restartIf = useCallback((needed: (query: Query) => boolean) => {
+    const query = qc.getQueryCache().get(hash);
+    if (query && needed(query)) void restartPagedList(qc, query.queryKey);
+  }, [qc, hash]);
 
   // Scope entry. Declared before useInfiniteQuery so it runs before the
   // observer subscribes or switches key: a restart has then already cut the
   // cache to one invalidated page, and the observer's mount/key-change fetch
-  // loads exactly that page. Focus is handled here too (the observer's own
-  // focus refetch is off), because it would refetch every loaded page.
+  // loads exactly that page.
   const enteredRef = useRef<string | null>(null);
   useEffect(() => {
     enteredRef.current = hash;
-    if (!enabled) return;
-    if (entryNeedsRestart(qc.getQueryCache().get(hash), staleTime)) void restartPagedList(qc, keyRef.current);
-  }, [qc, hash, enabled, staleTime]);
+    if (enabled) restartIf((q) => entryNeedsRestart(q, staleTime));
+  }, [hash, enabled, staleTime, restartIf]);
 
-  // Regaining focus with stale data reloads from offset 0, as the
-  // hand-rolled lists did when a later page refetched on focus.
-  useEffect(() => focusManager.subscribe((focused) => {
-    if (!focused || !enabled) return;
-    const query = qc.getQueryCache().get(hash);
-    if (query?.state.data !== undefined && isIdleAndStale(query, staleTime)) void restartPagedList(qc, keyRef.current);
-  }), [qc, hash, enabled, staleTime]);
+  // Regaining focus or the network with stale data - or after a failed load -
+  // reloads from offset 0, as the hand-rolled lists did when a later page
+  // refetched. The observer's own focus/reconnect refetches are off: they
+  // would refetch every loaded page.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onRegain = (regained: boolean) => {
+      if (regained) restartIf((q) => isIdleAndStale(q, staleTime));
+    };
+    const offFocus = focusManager.subscribe(onRegain);
+    const offOnline = onlineManager.subscribe(onRegain);
+    return () => { offFocus(); offOnline(); };
+  }, [enabled, staleTime, restartIf]);
 
   const query = useInfiniteQuery({
     queryKey,
@@ -155,9 +165,10 @@ export function usePagedList<T, M extends { total: number } = { total: number }>
     enabled,
     staleTime,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
-  const { data, hasNextPage, isFetching, fetchNextPage, refetch } = query;
+  const { data, hasNextPage, isFetching, isError, fetchNextPage } = query;
   // Until the entry effect has run for this scope, show only the first cached
   // page, so a revisited scope does not flash the pages it is about to drop.
   const entering = enteredRef.current !== hash;
@@ -169,23 +180,27 @@ export function usePagedList<T, M extends { total: number } = { total: number }>
     // Read the live state, not this render's: a restart may have started a
     // first-page reload since, and appending against the old pages would
     // duplicate or skip rows. cancelRefetch:false never cancels a reload.
+    // An errored or invalidated list (e.g. a failed restart) may hold stale
+    // pages: only a restart (`reset`) may continue it.
     const state = qc.getQueryCache().get(hash)?.state;
-    if (!state || state.fetchStatus !== 'idle' || !hasNextPage) return;
+    if (!state || state.fetchStatus !== 'idle' || state.status === 'error' || state.isInvalidated || !hasNextPage) return;
     void fetchNextPage({ cancelRefetch: false });
   }, [qc, hash, hasNextPage, fetchNextPage]);
-  const reset = useCallback(() => restartPagedList(qc, keyRef.current), [qc]);
+  const reset = useCallback(() => {
+    const query = qc.getQueryCache().get(hash);
+    return query ? restartPagedList(qc, query.queryKey) : Promise.resolve();
+  }, [qc, hash]);
 
   return {
     items,
     total: last?.meta.total ?? 0,
     meta: last?.meta,
-    hasMore: entering ? (last ? last.data.length > 0 && last.data.length < last.meta.total : false) : hasNextPage,
+    hasMore: !isError && (entering ? (last ? last.data.length > 0 && last.data.length < last.meta.total : false) : hasNextPage),
     loadMore,
     isLoading: query.isLoading,
     isFetching,
-    isError: query.isError,
+    isError,
     error: query.error,
-    refetch: () => void refetch(),
     reset,
   };
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { usePagedList, restartPagedList, type PageRequest, type PagedResponse } from './use-paged-list';
 
@@ -14,13 +14,14 @@ type Page = PagedResponse<Row>;
  * slow response from before a write.
  */
 function server(initial: { version: string; total: number }) {
-  const state = { ...initial, hold: false };
+  const state = { ...initial, hold: false, fail: false };
   const held: Array<() => void> = [];
   const answer = ({ limit, offset }: PageRequest): Page => ({
     data: Array.from({ length: Math.max(0, Math.min(limit, state.total - offset)) }, (_, i) => ({ id: `${state.version}${offset + i}` })),
     meta: { total: state.total },
   });
   const fetchPage = vi.fn((req: PageRequest) => {
+    if (state.fail) return Promise.reject(new Error('server down'));
     const page = answer(req);
     if (!state.hold) return Promise.resolve(page);
     return new Promise<Page>((resolve) => held.push(() => resolve(page)));
@@ -61,7 +62,10 @@ async function loadRows(result: { current: ReturnType<typeof usePagedList<Row>> 
 }
 
 afterEach(() => {
-  act(() => focusManager.setFocused(undefined));
+  act(() => {
+    focusManager.setFocused(undefined);
+    onlineManager.setOnline(true);
+  });
 });
 
 describe('usePagedList', () => {
@@ -265,5 +269,57 @@ describe('usePagedList', () => {
     await loadRows(result, 4);
     await act(() => restartPagedList(qc, ['rows']));
     expect(qc.getQueryData(['rows', 'plain'])).toEqual({ data: [{ id: 'x' }], meta: { total: 1 } });
+  });
+
+  it('after a failed restart, offers no Load more on the stale pages; retrying restarts at offset 0', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { qc, result } = setup(srv);
+    await loadRows(result, 4);
+
+    srv.state.fail = true;
+    srv.fetchPage.mockClear();
+    await act(() => restartPagedList(qc, ['rows']));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.hasMore).toBe(false);
+
+    act(() => result.current.loadMore());
+    expect(srv.offsets()).toEqual([0]);
+
+    srv.state.fail = false;
+    srv.state.version = 'new';
+    await act(() => result.current.reset());
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    expect(result.current.isError).toBe(false);
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1', 'new2', 'new3']));
+    expect(srv.offsets()).toEqual([0, 0, 2]);
+  });
+
+  it('regaining focus retries a first load that failed', async () => {
+    const srv = server({ version: 'r', total: 6 });
+    srv.state.fail = true;
+    const { result } = setup(srv, 'a', 60_000);
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.items).toEqual([]);
+
+    srv.state.fail = false;
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['r0', 'r1']));
+    expect(srv.offsets()).toEqual([0, 0]);
+  });
+
+  it('coming back online with stale data and several pages loaded restarts at offset 0', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { result } = setup(srv);
+    await loadRows(result, 4);
+
+    srv.state.version = 'new';
+    srv.fetchPage.mockClear();
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    expect(srv.offsets()).toEqual([0]);
   });
 });

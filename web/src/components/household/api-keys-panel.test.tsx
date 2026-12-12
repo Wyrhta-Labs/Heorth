@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import ApiKeysPanel from './api-keys-panel';
 
 // Shapes mirror @wyrhta/core identity: list rows carry `prefix`, and the create
@@ -18,7 +18,7 @@ vi.mock('@/hooks/use-api-keys', () => ({
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/use-formatters', () => ({ useFormatters: () => ({ formatDate: (s: string) => s }) }));
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('ApiKeysPanel', () => {
   it('offers create and revoke by default', () => {
@@ -46,5 +46,21 @@ describe('ApiKeysPanel', () => {
     // The key itself is still listed; only the mutating controls are gone.
     expect(screen.getByText('agent')).toBeInTheDocument();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('lists the keys in the shared table with a named revoke action', () => {
+    render(<ApiKeysPanel />);
+    const table = screen.getByRole('table', { name: 'Your API keys' });
+    expect(within(table).getByRole('rowheader', { name: 'agent' })).toBeInTheDocument();
+    expect(within(table).getByRole('button', { name: 'Revoke agent' })).toBeInTheDocument();
+  });
+
+  it('below md, shows each key as a card with the revoke action still reachable', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    render(<ApiKeysPanel />);
+    expect(screen.queryByRole('table')).toBeNull();
+    const card = within(screen.getByRole('list', { name: 'Your API keys' })).getByRole('listitem');
+    expect(within(card).getByText('he_abc…')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'Revoke agent' })).toBeInTheDocument();
   });
 });

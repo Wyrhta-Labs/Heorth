@@ -22,7 +22,7 @@ vi.mock('@/hooks/use-api-keys', () => ({
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/hooks/use-formatters', () => ({ useFormatters: () => ({ formatDate: (s: string) => s.slice(0, 10) }) }));
 
-afterEach(() => { cleanup(); revoke.mockClear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); revoke.mockClear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('HouseholdKeysPanel', () => {
   it('groups keys by member with a key count', () => {
@@ -60,5 +60,23 @@ describe('HouseholdKeysPanel', () => {
   it('never offers to mint a key', () => {
     render(<HouseholdKeysPanel readOnly={false} />);
     expect(screen.queryByRole('button', { name: /new key/i })).not.toBeInTheDocument();
+  });
+
+  it('keeps one shared table per member section, not one merged table', () => {
+    render(<HouseholdKeysPanel readOnly={false} />);
+    expect(screen.getAllByRole('table')).toHaveLength(2);
+    const annaTable = within(screen.getByRole('region', { name: /Anna/ })).getByRole('table', { name: 'API keys of Anna' });
+    expect(within(annaTable).getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['old-script', 'laptop-agent']);
+    expect(within(screen.getByRole('region', { name: /Ben/ })).getByRole('table', { name: 'API keys of Ben' })).toBeInTheDocument();
+  });
+
+  it('below md, shows each key as a card in its member section, revoke still reachable', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    render(<HouseholdKeysPanel readOnly={false} />);
+    expect(screen.queryByRole('table')).toBeNull();
+    const annaCards = within(screen.getByRole('region', { name: /Anna/ })).getAllByRole('listitem');
+    expect(annaCards).toHaveLength(2);
+    expect(within(annaCards[0]!).getByText('stale')).toBeInTheDocument();
+    expect(within(annaCards[0]!).getByRole('button', { name: 'Revoke old-script' })).toBeInTheDocument();
   });
 });

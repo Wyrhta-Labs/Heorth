@@ -124,6 +124,32 @@ describe('ethel asset routes', () => {
     expect(secondBody.meta).toMatchObject({ total: 3, offset: 2 });
   });
 
+  it('orders equal names by id, so same-name assets split across a page boundary deterministically', async () => {
+    const { adult } = await seedTestHousehold();
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const res = await app.request('/api/v1/ethel/assets', {
+        method: 'POST', headers: authHeaders(adult.jwt), body: JSON.stringify({ name: 'Smoke detector' }),
+      });
+      ids.push(((await res.json()) as { data: { id: string } }).data.id);
+    }
+    ids.sort();
+
+    // Walk the list two at a time and repeat the walk: each page is the same
+    // slice of the (name, id) order every time, with no repeats or gaps.
+    for (let round = 0; round < 2; round++) {
+      const seen: string[] = [];
+      for (const offset of [0, 2, 4]) {
+        const res = await app.request(`/api/v1/ethel/assets?limit=2&offset=${offset}`, { headers: authHeaders(adult.jwt) });
+        expect(res.status).toBe(200);
+        const body = await res.json() as { data: Array<{ id: string }>; meta: { total: number } };
+        expect(body.meta.total).toBe(5);
+        seen.push(...body.data.map((a) => a.id));
+      }
+      expect(seen).toEqual(ids);
+    }
+  });
+
   // The page searches server-side: once the list is paginated it cannot filter
   // client-side, because that would only ever search the loaded page.
   it('filters by q across name, manufacturer, model and serial, and totals the matches', async () => {

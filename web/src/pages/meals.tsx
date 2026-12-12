@@ -21,6 +21,7 @@ import {
   useShoppingList, useGenerateShoppingList, useAddShoppingItem, useUpdateShoppingItem, useRemoveShoppingItem,
 } from '@/hooks/use-meals';
 import type { Recipe, MealSlot } from '@/lib/types';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function MealsPage() {
   const { t } = useTranslation();
@@ -71,6 +72,7 @@ export default function MealsPage() {
 
   return (
     <Tabs defaultValue="planner" className="space-y-4">
+      <PageHeader title={t('nav.meals')} />
       <TabsList>
         <TabsTrigger value="planner">{t('meals.tabs.planner')}</TabsTrigger>
         <TabsTrigger value="library">{t('meals.tabs.recipes')}</TabsTrigger>

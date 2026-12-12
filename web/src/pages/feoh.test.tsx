@@ -50,6 +50,12 @@ afterEach(() => {
 });
 
 describe('FeohPage', () => {
+  it('renders exactly one h1, through PageHeader', () => {
+    render(<FeohPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Feoh');
+  });
+
   it('renders the normal finance UI', () => {
     render(<FeohPage />);
     expect(screen.getByText('New transaction')).toBeInTheDocument();

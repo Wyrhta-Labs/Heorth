@@ -6,6 +6,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { MemberAvatar } from '@/components/ui/member-avatar';
 import { ROLE_OPTIONS } from '@/lib/constants';
 import type { Member, Role } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   members: Member[];
@@ -39,10 +40,10 @@ export default function MembersTable({ members, canManage, onEdit, onRole, onDel
             <TableCell className="text-sm text-ash">{m.email}</TableCell>
             <TableCell>
               {canManage ? (
-                <select value={m.role} onChange={(e) => onRole(m.id, e.target.value as Role)}
-                  className="h-8 rounded-md border border-tan bg-card px-2 text-xs">
+                <Select aria-label={t('settings.members.roleFor', { name: m.displayName })} value={m.role} onChange={(e) => onRole(m.id, e.target.value as Role)}
+                  className="h-8 w-auto px-2 text-xs">
                   {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{t(r.labelKey)}</option>)}
-                </select>
+                </Select>
               ) : <Badge variant="outline">{m.role}</Badge>}
             </TableCell>
             <TableCell>

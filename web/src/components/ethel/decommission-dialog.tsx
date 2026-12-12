@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/toast';
 import { useDecommissionAsset } from '@/hooks/use-ethel';
 import { useCreateItemCost, useTransactions } from '@/hooks/use-feoh';
 import type { EthelAsset, DecommissionReason } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 const REASONS: DecommissionReason[] = ['broken', 'sold', 'given_away', 'worn_out', 'lost', 'other'];
 
@@ -90,14 +91,13 @@ export default function DecommissionDialog({ asset, onClose }: Props) {
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="decom-reason">{t('ethel.decommission.reason')}</Label>
-                  <select
+                  <Select
                     id="decom-reason"
                     value={reason}
                     onChange={(e) => setReason(e.target.value as DecommissionReason)}
-                    className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
                   >
                     {REASONS.map((r) => <option key={r} value={r}>{t(`ethel.reasons.${r}`)}</option>)}
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div className="space-y-1">
@@ -106,17 +106,16 @@ export default function DecommissionDialog({ asset, onClose }: Props) {
               </div>
               <div className="space-y-1">
                 <Label htmlFor="decom-tx">{t('ethel.decommission.linkSale')}</Label>
-                <select
+                <Select
                   id="decom-tx"
                   value={transactionId}
                   onChange={(e) => pickTransaction(e.target.value)}
-                  className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
                 >
                   <option value="">—</option>
                   {transactions.map((tx) => (
                     <option key={tx.id} value={tx.id}>{tx.date} · {tx.payee} · {tx.amount}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               {error && <p className="text-xs text-danger">{error}</p>}
               <div className="flex justify-end gap-2 pt-2">

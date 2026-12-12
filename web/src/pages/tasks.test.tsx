@@ -57,6 +57,12 @@ beforeEach(() => {
 });
 
 describe('TasksPage list settings', () => {
+  it('renders exactly one h1, through PageHeader', async () => {
+    renderWithProviders(<TasksPage />);
+    await waitFor(() => expect(listTasks).toHaveBeenCalled());
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('submits the full desired selection, provider-tagged', async () => {
     mocked(listAvailableLists).mockResolvedValue({ data: [
       { provider: 'google', id: 'g-1', name: 'Groceries', enabled: true },

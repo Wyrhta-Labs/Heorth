@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -150,15 +151,15 @@ export default function WeorcPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('weorc.title')}</h1>
-          <p className="text-sm text-muted">{t('weorc.subtitle')}</p>
-        </div>
-        <Button onClick={openCreate} disabled={!ready}>
-          <Plus className="h-4 w-4 mr-1" /> {t('weorc.newRoutine')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('weorc.title')}
+        subtitle={t('weorc.subtitle')}
+        actions={(
+          <Button onClick={openCreate} disabled={!ready}>
+            <Plus className="h-4 w-4 mr-1" /> {t('weorc.newRoutine')}
+          </Button>
+        )}
+      />
 
       {notice && <p className="text-sm text-ember">{notice}</p>}
 

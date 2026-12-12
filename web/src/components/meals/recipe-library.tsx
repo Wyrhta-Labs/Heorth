@@ -3,6 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Recipe } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface Props {
   recipes: Recipe[];
@@ -15,7 +16,7 @@ interface Props {
 
 export default function RecipeLibrary({ recipes, onSelect, hasMore = false, loadingMore = false, onLoadMore }: Props) {
   const { t } = useTranslation();
-  if (recipes.length === 0) return <div className="text-sm text-ash py-8 text-center">{t('meals.noRecipesYet')}</div>;
+  if (recipes.length === 0) return <EmptyState title={t('meals.noRecipesYet')} />;
   return (
     <div className="space-y-4">
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

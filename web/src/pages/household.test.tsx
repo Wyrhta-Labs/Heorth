@@ -91,6 +91,13 @@ afterEach(() => {
 });
 
 describe('HouseholdPage tab gating', () => {
+  it('renders exactly one h1, through PageHeader', async () => {
+    setRole('admin');
+    renderAt('/household/members');
+    await screen.findByRole('button', { name: 'Members' });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('shows all four tabs to an admin', async () => {
     setRole('admin');
     renderAt('/household/members');

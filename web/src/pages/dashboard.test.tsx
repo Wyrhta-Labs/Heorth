@@ -41,6 +41,12 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); cleanup(); });
 
 describe('This week focused on a day', () => {
+  it('renders exactly one h1, through PageHeader', async () => {
+    renderAt('/');
+    await screen.findByTestId('due-work');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('shows today and tomorrow by default', async () => {
     renderAt('/');
     await screen.findByTestId('due-work');

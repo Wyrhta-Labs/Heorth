@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useRecipePages } from '@/hooks/use-meals';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const DEBOUNCE_MS = 250;
 
@@ -35,7 +36,7 @@ export default function RecipePicker({ onPick }: Props) {
             className="block w-full rounded-lg border border-tan px-3 py-2 text-left text-sm hover:border-ember disabled:opacity-50 disabled:hover:border-tan">{r.title}</button>
         ))}
         {query.data && recipes.length === 0 && (
-          <div className="py-2 text-center text-sm text-ash">{debounced.trim() ? t('meals.noRecipeMatches') : t('meals.noRecipesYet')}</div>
+          <EmptyState compact className="items-center py-2 text-center" title={debounced.trim() ? t('meals.noRecipeMatches') : t('meals.noRecipesYet')} />
         )}
         {query.hasNextPage && (
           <Button variant="outline" className="w-full" onClick={() => query.fetchNextPage()} disabled={query.isFetchingNextPage || query.isPlaceholderData}>

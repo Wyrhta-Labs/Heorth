@@ -76,6 +76,12 @@ describe('the Weorc page', () => {
     expect(within(screen.getByTestId('due-now')).getByText('Put the bins out')).toBeInTheDocument();
   });
 
+  it('renders exactly one h1, through PageHeader', async () => {
+    vi.mocked(api.listRoutines).mockResolvedValue(listing() as never);
+    renderWeorc();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('puts lead-window work under "Coming up", NOT under "Due now"', async () => {
     // A boiler service materialised 14 days early is not due today. Showing it
     // as due is the exact failure this test exists to prevent.

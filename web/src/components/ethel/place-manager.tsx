@@ -12,6 +12,8 @@ import { buildPlaceTree, flattenPlaceTree, subtreeIds } from '@/lib/place-tree';
 import PlacePicker from './place-picker';
 import PlaceDocumentsDialog from '@/components/gewrit/place-documents-dialog';
 import type { EthelPlace, PlaceKind } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 
 export const PLACE_KINDS: PlaceKind[] = ['building', 'floor', 'room', 'outdoor', 'storage'];
 
@@ -113,7 +115,7 @@ export default function PlaceManager({ open, onClose, onShowServing }: Props) {
 
         <div className="space-y-4 text-sm">
           {rows.length === 0 ? (
-            <p className="text-muted">{t('ethel.places.empty')}</p>
+            <EmptyState compact title={t('ethel.places.empty')} />
           ) : (
             <ul className="space-y-2">
               {rows.map(({ place, depth }) => (
@@ -125,14 +127,14 @@ export default function PlaceManager({ open, onClose, onShowServing }: Props) {
                       onBlur={(e) => void rename(place, e.target.value.trim())}
                       className="flex-1"
                     />
-                    <select
+                    <Select
                       aria-label={t('ethel.places.kind')}
                       value={place.kind}
                       onChange={(e) => void patch(place, { kind: e.target.value as PlaceKind })}
-                      className="h-9 rounded-md border border-tan bg-card px-2 text-sm"
+                      className="w-auto"
                     >
                       {PLACE_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
-                    </select>
+                    </Select>
                     <Button
                       type="button"
                       variant="destructive"
@@ -192,14 +194,14 @@ export default function PlaceManager({ open, onClose, onShowServing }: Props) {
                 placeholder={t('ethel.fields.name')}
                 className="flex-1"
               />
-              <select
+              <Select
                 aria-label={t('ethel.places.kind')}
                 value={newKind}
                 onChange={(e) => setNewKind(e.target.value as PlaceKind)}
-                className="h-9 rounded-md border border-tan bg-card px-2 text-sm"
+                className="w-auto"
               >
                 {PLACE_KINDS.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
-              </select>
+              </Select>
             </div>
             <PlacePicker
               id="place-new-parent"

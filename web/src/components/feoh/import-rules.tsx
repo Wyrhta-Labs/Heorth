@@ -6,8 +6,9 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
 import { useEnvelopes } from '@/hooks/use-feoh';
 import { useImportRules, useCreateRule, useUpdateRule, useDeleteRule } from '@/hooks/use-feoh-import';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 
-const selectClass = 'h-9 w-full rounded-md border border-tan bg-card px-3 text-sm';
 
 export default function ImportRules() {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export default function ImportRules() {
       <h4 className="font-medium">{t('feoh.import.rules.title')}</h4>
       <p className="text-sm text-muted">{t('feoh.import.rules.intro')}</p>
       {rules.length === 0 ? (
-        <p className="text-sm text-muted">{t('feoh.import.rules.empty')}</p>
+        <EmptyState compact title={t('feoh.import.rules.empty')} />
       ) : (
         <ul className="zebra divide-y divide-tan">
           {rules.map((r) => (
@@ -75,10 +76,10 @@ export default function ImportRules() {
         </div>
         <div className="space-y-1">
           <Label htmlFor="rule-envelope">{t('feoh.import.rules.envelope')}</Label>
-          <select id="rule-envelope" className={selectClass} value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)}>
+          <Select id="rule-envelope" value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)}>
             <option value="">{t('feoh.import.inbox.pickEnvelope')}</option>
             {envelopes.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
-          </select>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor="rule-priority">{t('feoh.import.rules.priority')}</Label>

@@ -43,6 +43,11 @@ beforeEach(() => useWhoamiMock.mockReturnValue(ordinaryMember));
 afterEach(() => { cleanup(); toast.mockClear(); useWhoamiMock.mockReset(); useRealCalendarSync = false; });
 
 describe('ProfilePage', () => {
+  it('renders exactly one h1, through PageHeader', () => {
+    render(<ProfilePage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('renders a card per registered provider for an ordinary member', () => {
     render(<ProfilePage />);
     expect(screen.getByText('card:m365')).toBeInTheDocument();

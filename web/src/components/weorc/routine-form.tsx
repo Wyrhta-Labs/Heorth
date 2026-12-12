@@ -9,6 +9,7 @@ import { getAsset } from '@/api/ethel';
 import { useHouseholdMembers } from '@/hooks/use-household';
 import type { RoutineInput } from '@/api/weorc';
 import type { EthelAsset, EthelPlace, IntervalUnit, RoutineMode, RoutineView } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 type AnchorKind = 'none' | 'asset' | 'place';
 
@@ -162,17 +163,16 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
           />
         </div>
         <div className="space-y-1">
-          <select
+          <Select
             id="routine-interval-unit"
             aria-label="interval-unit"
             value={intervalUnit}
             onChange={(e) => { setIntervalUnit(e.target.value as IntervalUnit); setIntervalTouched(true); }}
-            className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
           >
             <option value="day">{t('weorc.unit.day')}</option>
             <option value="week">{t('weorc.unit.week')}</option>
             <option value="month">{t('weorc.unit.month')}</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -201,17 +201,16 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
 
       <div className="space-y-1">
         <Label htmlFor="routine-owner">{t('weorc.owner')}</Label>
-        <select
+        <Select
           id="routine-owner"
           value={ownerMemberId ?? ''}
           onChange={(e) => setOwnerMemberId(e.target.value)}
-          className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
         >
           <option value="">{t('weorc.ownerNone')}</option>
           {members.map((m) => (
             <option key={m.id} value={m.id}>{m.displayName}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <fieldset className="space-y-2">
@@ -224,7 +223,7 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
           {t('weorc.anchorAsset')}
         </div>
         {anchorKind === 'asset' && (
-          <select
+          <Select
             aria-label={t('weorc.anchorAsset')}
             value={anchorAssetId ?? ''}
             onChange={(e) => {
@@ -236,30 +235,28 @@ export default function RoutineForm({ routine, assets = [], places = [], today, 
               // asset's serviceIntervalMonths as a default.
               if (value) setIntervalTouched(false);
             }}
-            className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
           >
             <option value="">—</option>
             {assets.map((a) => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
-          </select>
+          </Select>
         )}
         <div className="flex items-center gap-2 text-sm">
           <input type="radio" aria-label="anchor-place" checked={anchorKind === 'place'} onChange={() => chooseAnchor('place')} />
           {t('weorc.anchorPlace')}
         </div>
         {anchorKind === 'place' && (
-          <select
+          <Select
             aria-label={t('weorc.anchorPlace')}
             value={anchorPlaceId ?? ''}
             onChange={(e) => setAnchorPlaceId(e.target.value || null)}
-            className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm"
           >
             <option value="">—</option>
             {places.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
-          </select>
+          </Select>
         )}
       </fieldset>
 

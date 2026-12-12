@@ -27,6 +27,18 @@ beforeEach(() => {
 });
 
 describe('LibraryPage', () => {
+  it('renders exactly one h1, through PageHeader', () => {
+    render(<LibraryPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('labels each shelf filter', () => {
+    render(<LibraryPage />);
+    expect(screen.getByRole('combobox', { name: 'Type' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'List' })).toBeInTheDocument();
+  });
+
   it('renders connected accounts and an empty shelf', () => {
     render(<LibraryPage />);
     expect(screen.getByText(/Anna.s Trakt/)).toBeInTheDocument();

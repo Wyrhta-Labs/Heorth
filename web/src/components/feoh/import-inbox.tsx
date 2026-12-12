@@ -9,8 +9,9 @@ import { useEnvelopes, useAccounts } from '@/hooks/use-feoh';
 import { useImportInbox, useImportAccounts, useConfirmInboxRow, useDismissInboxRow } from '@/hooks/use-feoh-import';
 import type { ImportedTransaction } from '@/lib/types';
 import { ApiError } from '@/api/client';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Select } from '@/components/ui/select';
 
-const selectClass = 'h-9 w-full rounded-md border border-tan bg-card px-3 text-sm';
 
 /**
  * The shared `formatMoney` is fixed to the household's display currency; an
@@ -82,18 +83,18 @@ function InboxRow({ row, householdCurrency, mappedAccountId }: { row: ImportedTr
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
         <div className="space-y-1">
           <Label htmlFor={`env-${row.id}`}>{t('feoh.import.inbox.envelope')}</Label>
-          <select id={`env-${row.id}`} className={selectClass} value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)} disabled={foreign}>
+          <Select id={`env-${row.id}`} value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)} disabled={foreign}>
             <option value="">{t('feoh.import.inbox.pickEnvelope')}</option>
             {envelopes.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
-          </select>
+          </Select>
         </div>
         {unmapped && !foreign && (
           <div className="space-y-1">
             <Label htmlFor={`acc-${row.id}`}>{t('feoh.import.inbox.account')}</Label>
-            <select id={`acc-${row.id}`} className={selectClass} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+            <Select id={`acc-${row.id}`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
               <option value="">{t('feoh.import.inbox.pickAccount')}</option>
               {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+            </Select>
           </div>
         )}
         <div className="flex gap-2">
@@ -116,7 +117,7 @@ export default function ImportInbox({ householdCurrency }: Props) {
     <div className="space-y-3">
       <h4 className="font-medium">{t('feoh.import.inbox.title')}</h4>
       {rows.length === 0 ? (
-        <p className="text-sm text-muted">{t('feoh.import.inbox.empty')}</p>
+        <EmptyState compact title={t('feoh.import.inbox.empty')} />
       ) : (
         <ul className="zebra space-y-2">
           {rows.map((row) => (

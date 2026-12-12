@@ -450,7 +450,8 @@
       "removed": "Mitglied entfernt",
       "removeLastAdminError": "Der letzte Admin kann nicht entfernt werden",
       "removeFailed": "Mitglied konnte nicht entfernt werden",
-      "removeConfirm": "{{name}} entfernen?"
+      "removeConfirm": "{{name}} entfernen?",
+      "roleFor": "Rolle von {{name}}"
     },
     "form": {
       "displayName": "Anzeigename *",
@@ -533,7 +534,10 @@
     "filters": {
       "allTypes": "Alle Typen",
       "allStatuses": "Alle Status",
-      "allLists": "Alle Listen"
+      "allLists": "Alle Listen",
+      "typeLabel": "Typ",
+      "statusLabel": "Status",
+      "listLabel": "Liste"
     },
     "mediaType": {
       "book": "Buch",
@@ -706,6 +710,7 @@
       "total": "Gesamt",
       "perYear": "Pro Jahr",
       "linkExpense": "Ausgabe verknüpfen",
+      "kindLabel": "Kostenart",
       "kind": {
         "purchase": "Kauf",
         "disposal": "Verkauf",

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { RoutineView, WeorcOccurrence } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const ROW_CLASS = 'flex items-center justify-between gap-3 rounded-md border border-tan bg-card px-3 py-2';
 const HIGHLIGHT_ROW_CLASS = 'flex items-center justify-between gap-3 rounded-md border border-ember bg-ember/10 px-3 py-2';
@@ -36,7 +37,7 @@ export default function OccurrenceList(
   const { t } = useTranslation();
 
   if (entries.length === 0) {
-    return <p className="py-2 text-sm text-muted">{emptyMessage}</p>;
+    return <EmptyState compact className="py-2" title={emptyMessage} />;
   }
 
   return (

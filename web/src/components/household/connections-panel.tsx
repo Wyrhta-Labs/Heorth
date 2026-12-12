@@ -13,6 +13,7 @@ import { useIntegrationsStatus } from '@/hooks/use-m365';
 import { triggerIntegrationsSync } from '@/api/m365';
 import { useFormatters } from '@/hooks/use-formatters';
 import type { Member } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface Props {
   /** Presentation only — `POST /integrations/sync` is admin-gated server-side. */
@@ -75,7 +76,7 @@ export default function ConnectionsPanel({ readOnly = false }: Props) {
         <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.title')}</CardTitle></CardHeader>
         <CardContent>
           {connections.length === 0 ? (
-            <p className="text-muted">{t('settings.connectionsPanel.noConnections')}</p>
+            <EmptyState compact title={t('settings.connectionsPanel.noConnections')} />
           ) : (
             <Table>
               <TableHeader>

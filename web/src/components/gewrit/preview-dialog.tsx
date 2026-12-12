@@ -12,6 +12,7 @@ import { QUERY_KEYS } from '@/lib/constants';
 import { LINK_ROLES, previewKind, type PreviewKind } from '@/lib/gewrit';
 import type { GewritLink, GewritLinkRole } from '@/lib/types';
 import { useGewritError } from './use-gewrit-error';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   link: GewritLink | null;
@@ -119,14 +120,14 @@ export default function PreviewDialog({ link, onClose }: Props) {
             </p>
           )}
           <div className="flex flex-wrap items-end gap-2">
-            <select
+            <Select
               aria-label={t('gewrit.dialog.role')}
               value={role}
               onChange={(e) => setRole(e.target.value as GewritLinkRole)}
-              className="h-9 rounded-md border border-tan bg-card px-2 text-sm"
+              className="w-auto"
             >
               {LINK_ROLES.map((r) => <option key={r} value={r}>{t(`gewrit.roles.${r}`)}</option>)}
-            </select>
+            </Select>
             <Input aria-label={t('gewrit.dialog.note')} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className="flex-1" />
             <Button type="button" size="sm" onClick={() => void save()} disabled={update.isPending}>{t('gewrit.preview.save')}</Button>
           </div>

@@ -5,6 +5,7 @@ import { keepHighlighted } from '@/lib/day-focus';
 import { todayInTimeZone } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Task } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface Props {
   tasks: Task[];
@@ -36,7 +37,7 @@ export default function CompactTaskList({ tasks, limit = 5, onToggle, highlightD
     ready && !!highlightDay && !!task.dueAt && todayInTimeZone(zone, new Date(task.dueAt)) === highlightDay;
   const shown = keepHighlighted(sorted, limit, isHighlighted);
 
-  if (shown.length === 0) return <p className="text-sm text-ash py-2 text-center">{t('tasks.noOpenTasks')}</p>;
+  if (shown.length === 0) return <EmptyState compact className="items-center py-2 text-center" title={t('tasks.noOpenTasks')} />;
 
   return (
     <ul className="zebra space-y-1.5">
@@ -45,7 +46,7 @@ export default function CompactTaskList({ tasks, limit = 5, onToggle, highlightD
           key={task.id}
           data-highlight={isHighlighted(task) ? 'true' : undefined}
           className={cn(
-            'flex items-center gap-3 rounded-lg border px-3 py-2',
+            'flex items-center gap-3 rounded-lg border px-3 py-2 pointer-coarse:min-h-11',
             isHighlighted(task) ? 'border-ember bg-ember/10' : 'border-tan bg-card',
           )}
         >

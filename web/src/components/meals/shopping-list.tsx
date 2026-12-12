@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { ShoppingListItem } from '@/lib/types';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 
 /** Sort: unchecked first, then by name. Exported for unit testing. */
 export function sortItems(items: ShoppingListItem[]): ShoppingListItem[] {
@@ -35,17 +36,17 @@ export default function ShoppingList({ items, onToggle, onAdd, onRemove, onGener
       <ul className="zebra space-y-1.5">
         {sorted.map((item) => (
           <li key={item.id} className="flex items-center gap-2 rounded-lg border border-tan bg-card px-3 py-2">
-            <label className="flex flex-1 items-center gap-3 min-w-0 py-1 cursor-pointer">
-              <input
-                type="checkbox"
-                className="h-5 w-5 shrink-0 accent-ember"
-                checked={item.checked}
-                onChange={(e) => onToggle(item.id, e.target.checked)}
-              />
-              <span className={`flex-1 text-sm truncate ${item.checked ? 'line-through text-ash' : 'text-ink'}`}>
-                {item.name}{item.qty ? ` · ${item.qty}${item.unit ? ' ' + item.unit : ''}` : ''}
-              </span>
-            </label>
+            <CheckboxRow
+              rowClassName="min-w-0 flex-1 items-center gap-3"
+              className="mt-0 h-5 w-5"
+              checked={item.checked}
+              onChange={(e) => onToggle(item.id, e.target.checked)}
+              label={(
+                <span className={`block truncate ${item.checked ? 'line-through text-ash' : 'text-ink'}`}>
+                  {item.name}{item.qty ? ` · ${item.qty}${item.unit ? ' ' + item.unit : ''}` : ''}
+                </span>
+              )}
+            />
             <Button variant="ghost" size="icon" onClick={() => onRemove(item.id)}>
               <Trash2 className="h-3.5 w-3.5 text-danger" />
             </Button>

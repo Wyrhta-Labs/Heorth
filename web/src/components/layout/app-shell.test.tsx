@@ -20,6 +20,13 @@ function renderShell() {
 }
 
 describe('AppShell', () => {
+  it('shows the route name in the top bar without making it a heading', async () => {
+    renderShell();
+    await screen.findByRole('main');
+    expect(screen.getByText('This week at home', { selector: 'header p' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('heading', { level: 1 })).toHaveLength(0);
+  });
+
   it('passes the nav counts to the sidebar', async () => {
     renderShell();
     await screen.findByRole('main');

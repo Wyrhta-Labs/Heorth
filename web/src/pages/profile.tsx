@@ -9,6 +9,7 @@ import { CalendarSyncSettings } from '@/components/settings/calendar-sync-settin
 import { PROVIDERS } from '@/lib/providers';
 import { useWhoami } from '@/hooks/use-household';
 import { MAINTENANCE_ADMIN_HANDLE } from '@/lib/constants';
+import { PageHeader } from '@/components/ui/page-header';
 
 type KnownErrorCode =
   | 'M365_CONSENT_DENIED'
@@ -77,7 +78,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-4">
-      <h2 className="font-serif text-xl text-ink">{t('connections.pageTitle')}</h2>
+      <PageHeader title={t('connections.pageTitle')} />
       {isMaintenanceAdmin ? (
         <Card>
           <CardHeader className="flex flex-row items-start gap-3">

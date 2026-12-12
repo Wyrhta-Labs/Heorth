@@ -25,6 +25,11 @@ beforeEach(() => {
 });
 
 describe('CalendarPage view memory', () => {
+  it('renders exactly one h1, through PageHeader', () => {
+    render(<CalendarPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('reopens in the view last chosen in this browser', () => {
     const first = render(<CalendarPage />);
     expect(screen.getByText('week-grid')).toBeInTheDocument();

@@ -6,6 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { SectionTitle, toneCard } from '@/components/ui/section-tone';
 import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 import { useToast } from '@/components/ui/toast';
 import { retryOf } from '@/lib/query-error';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -74,12 +77,14 @@ export default function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('tasks.pageTitle')}</h1>
-        <Button variant="secondary" size="sm" onClick={() => setShowSettings((s) => !s)}>
-          <Settings2 className="h-4 w-4 mr-1" /> {t('tasks.lists')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('tasks.pageTitle')}
+        actions={(
+          <Button variant="secondary" size="sm" onClick={() => setShowSettings((s) => !s)}>
+            <Settings2 className="h-4 w-4 mr-1" /> {t('tasks.lists')}
+          </Button>
+        )}
+      />
 
       {showSettings && <ListSettings />}
 
@@ -95,9 +100,7 @@ export default function TasksPage() {
         </Button>
       </div>
 
-      {tasks.length === 0 && (
-        <p className="text-muted">{t('tasks.noOpenTasksHint')}</p>
-      )}
+      {tasks.length === 0 && <EmptyState title={t('tasks.noOpenTasksHint')} />}
 
       {(['overdue', 'soon', 'someday'] as Bucket[]).map((b) =>
         buckets[b].length > 0 ? (
@@ -107,7 +110,7 @@ export default function TasksPage() {
             </h2>
             <ul className="zebra space-y-1">
               {buckets[b].map((task) => (
-                <li key={task.id} className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2">
+                <li key={task.id} className="flex items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 pointer-coarse:min-h-11">
                   <input
                     type="checkbox"
                     className="h-4 w-4 rounded border-line-strong accent-ember"
@@ -196,34 +199,28 @@ function ListSettings() {
           </p>
         )}
         {!listsQuery.isError && lists.length === 0 && (
-          <p className="text-sm text-muted">{t('tasks.noListsFound')}</p>
+          <EmptyState compact title={t('tasks.noListsFound')} />
         )}
         {Object.entries(byProvider).map(([provider, providerLists]) => (
           <div key={provider} className="space-y-2">
             <h3 className="text-sm font-semibold text-ink">{t(providerName(provider), { defaultValue: provider })}</h3>
             {providerLists.map((l) => (
               <div key={l.id} className="flex items-center gap-3 text-sm">
-                <label className="flex flex-1 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-line-strong accent-ember"
-                    checked={l.enabled}
-                    aria-label={l.name}
-                    onChange={(e) => void toggle(l.provider, l.id, e.target.checked)}
-                  />
-                  {l.name}
-                </label>
+                <CheckboxRow
+                  rowClassName="flex-1"
+                  label={l.name}
+                  checked={l.enabled}
+                  onChange={(e) => void toggle(l.provider, l.id, e.target.checked)}
+                />
                 {canDesignate && l.enabled && (
-                  <label className="flex items-center gap-1 text-xs text-muted">
-                    <input
-                      type="radio"
-                      name={`household-list-${provider}`}
-                      className="h-4 w-4 accent-ember"
-                      checked={householdListId(provider) === l.id}
-                      onChange={() => void designate(l.provider, l.id)}
-                    />
-                    {t('tasks.householdListLabel')}
-                  </label>
+                  <CheckboxRow
+                    type="radio"
+                    rowClassName="gap-1 text-xs text-muted"
+                    name={`household-list-${provider}`}
+                    label={t('tasks.householdListLabel')}
+                    checked={householdListId(provider) === l.id}
+                    onChange={() => void designate(l.provider, l.id)}
+                  />
                 )}
               </div>
             ))}

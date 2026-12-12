@@ -18,6 +18,7 @@ import { monthGrid } from '@/lib/calendar-grid';
 import { dayWindowInTimeZone, weekOfIso } from '@/lib/format';
 import { useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/use-calendar';
 import type { Event, EventOccurrence } from '@/lib/types';
+import { PageHeader } from '@/components/ui/page-header';
 
 const CalendarView = z.enum(['week', 'month']);
 
@@ -72,17 +73,22 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="inline-flex rounded-lg border border-tan bg-card p-0.5">
-          {(['week', 'month'] as const).map((v) => (
-            <button key={v} onClick={() => setView(v)}
-              className={`rounded-md px-3 py-1 text-sm capitalize ${view === v ? 'bg-ember text-on-primary' : 'text-ash'}`}>
-              {v === 'week' ? t('calendar.view.week') : t('calendar.view.month')}
-            </button>
-          ))}
-        </div>
-        <Button onClick={openNew}><Plus className="h-4 w-4" /> {t('calendar.newEvent')}</Button>
-      </div>
+      <PageHeader
+        title={t('nav.calendar')}
+        actions={(
+          <>
+            <div className="inline-flex rounded-lg border border-tan bg-card p-0.5">
+              {(['week', 'month'] as const).map((v) => (
+                <button key={v} onClick={() => setView(v)}
+                  className={`rounded-md px-3 py-1 text-sm capitalize ${view === v ? 'bg-ember text-on-primary' : 'text-ash'}`}>
+                  {v === 'week' ? t('calendar.view.week') : t('calendar.view.month')}
+                </button>
+              ))}
+            </div>
+            <Button onClick={openNew}><Plus className="h-4 w-4" /> {t('calendar.newEvent')}</Button>
+          </>
+        )}
+      />
 
       {retry ? (
         <ErrorState message={t('calendar.loadError')} onRetry={retry} />

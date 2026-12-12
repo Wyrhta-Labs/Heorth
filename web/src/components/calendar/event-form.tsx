@@ -13,6 +13,8 @@ import { useHousehold, useHouseholdMembers } from '@/hooks/use-household';
 import { instantFromWallClock, wallClockInput } from '@/lib/format';
 import type { Event } from '@/lib/types';
 import type { TFunction } from 'i18next';
+import { Select } from '@/components/ui/select';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
 
 function buildSchema(t: TFunction) {
   return z.object({
@@ -136,9 +138,7 @@ function EventFormFields({ event, initialDate, onSubmit, onCancel, isLoading, ti
           {errors.endAt && <p className="text-xs text-danger">{errors.endAt.message}</p>}
         </div>
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...register('allDay')} /> {t('calendar.form.allDay')}
-      </label>
+      <CheckboxRow label={t('calendar.form.allDay')} {...register('allDay')} />
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1">
           <Label htmlFor="location">{t('calendar.form.location')}</Label>
@@ -146,11 +146,11 @@ function EventFormFields({ event, initialDate, onSubmit, onCancel, isLoading, ti
         </div>
         <div className="space-y-1">
           <Label htmlFor="recurrence">{t('calendar.form.repeats')}</Label>
-          <select id="recurrence" {...register('recurrence')} className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm">
+          <Select id="recurrence" {...register('recurrence')}>
             {RECURRENCE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
       <div className="space-y-1">

@@ -5,6 +5,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { retryOf } from '@/lib/query-error';
 import { useWhoami } from '@/hooks/use-household';
 import { DEFAULT_SETTINGS_TAB, SETTINGS_TABS } from '@/lib/settings-tabs';
+import { PageHeader } from '@/components/ui/page-header';
 
 /**
  * Layout for /household: the role-filtered tab strip plus the active tab's
@@ -30,6 +31,7 @@ export default function HouseholdPage() {
       onValueChange={(next) => navigate({ to: '/household/$tab', params: { tab: next } })}
       className="space-y-4"
     >
+      <PageHeader title={t('nav.household')} />
       <TabsList>
         {visible.map((entry) => (
           <TabsTrigger key={entry.id} value={entry.id}>{t(entry.labelKey)}</TabsTrigger>

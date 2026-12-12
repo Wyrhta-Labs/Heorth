@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
 import { useHousehold, useHouseholdOptions, useUpdateHousehold } from '@/hooks/use-household';
+import { Select } from '@/components/ui/select';
 
-const SELECT_CLASS = 'h-9 w-full rounded-md border border-tan bg-card px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50';
 
 interface Props {
   /** Presentation only — `PATCH /household` is admin-gated server-side. */
@@ -90,23 +90,23 @@ export default function HouseholdSettings({ readOnly = false }: Props) {
       <div className="space-y-1"><Label htmlFor="hhname">{t('settings.household.name')}</Label>
         <Input id="hhname" value={name} onChange={(e) => setName(e.target.value)} disabled={readOnly} /></div>
       <div className="space-y-1"><Label htmlFor="tz">{t('settings.household.timezone')}</Label>
-        <select id="tz" className={SELECT_CLASS} value={timezone} disabled={readOnly}
+        <Select id="tz" value={timezone} disabled={readOnly}
           onChange={(e) => setTimezone(e.target.value)}>
           {zoneGroups.map((g) => (g.region
             ? <optgroup key={g.region} label={g.region}>{g.zones.map((z) => <option key={z} value={z}>{z}</option>)}</optgroup>
             : g.zones.map((z) => <option key={z} value={z}>{z}</option>)
           ))}
-        </select></div>
+        </Select></div>
       <div className="space-y-1"><Label htmlFor="locale">{t('settings.household.locale')}</Label>
-        <select id="locale" className={SELECT_CLASS} value={locale} disabled={readOnly}
+        <Select id="locale" value={locale} disabled={readOnly}
           onChange={(e) => setLocale(e.target.value)}>
           {localeOptions.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-        </select></div>
+        </Select></div>
       <div className="space-y-1"><Label htmlFor="theme">{t('settings.household.theme')}</Label>
-        <select id="theme" className={SELECT_CLASS} value={theme} disabled={readOnly}
+        <Select id="theme" value={theme} disabled={readOnly}
           onChange={(e) => setTheme(e.target.value)}>
           {themeOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select></div>
+        </Select></div>
       {readOnly
         ? <p className="text-sm text-ash">{t('settings.household.readOnlyHint')}</p>
         : <Button onClick={save} disabled={update.isPending}>{t('common.save')}</Button>}

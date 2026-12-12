@@ -124,6 +124,13 @@ const tx1: Transaction = {
 };
 
 describe('EthelPage', () => {
+  it('renders exactly one h1, through PageHeader', async () => {
+    listAssets.mockResolvedValue({ data: [], meta: { total: 0 } });
+    renderPage();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(await screen.findByText(/no assets/i)).toBeInTheDocument();
+  });
+
   it('renders assets from the mocked listAssets client', async () => {
     listAssets.mockResolvedValue({ data: [asset1], meta: { total: 1 } });
     renderPage();

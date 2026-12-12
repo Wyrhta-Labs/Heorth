@@ -16,6 +16,7 @@ import type { Member } from '@/lib/types';
 import type { IntegrationConnection } from '@/api/m365';
 import type { FeedStatus } from '@/lib/hearth';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 
 interface Props {
   /** Presentation only — `POST /integrations/sync` is admin-gated server-side. */
@@ -65,6 +66,9 @@ export default function ConnectionsPanel({ readOnly = false }: Props) {
   const syncTime = (iso: string | null) => (iso ? <time dateTime={iso}>{lastSync(iso)}</time> : lastSync(iso));
   const statusLabel = (status: string) => t(`settings.connectionsPanel.status.${status}`, { defaultValue: status });
 
+  // A failed request with no earlier answer; a failed background refetch keeps the last data.
+  const failed = statusQuery.isError && !statusQuery.data;
+
   // Read-only health overview in the API's order; nothing to sort today.
   const connectionColumns: Column<IntegrationConnection>[] = [
     { id: 'member', header: t('settings.connectionsPanel.member'), cell: (c) => membersById.get(c.memberId)?.displayName ?? c.memberId },
@@ -97,36 +101,41 @@ export default function ConnectionsPanel({ readOnly = false }: Props) {
         </div>
       )}
 
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.title')}</CardTitle></CardHeader>
-        <CardContent>
-          <DataTable
-            columns={connectionColumns}
-            rows={connections}
-            getRowKey={(c) => `${c.memberId}:${c.provider}`}
-            loading={statusQuery.isLoading}
-            empty={<EmptyState compact title={t('settings.connectionsPanel.noConnections')} />}
-            caption={t('settings.connectionsPanel.title')}
-            density="compact"
-          />
-        </CardContent>
-      </Card>
+      {failed ? (
+        // No answer yet: neither list may claim to be empty. One shared retry.
+        <ErrorState compact message={t('common.loadFailed')} onRetry={() => void statusQuery.refetch()} />
+      ) : (<>
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.title')}</CardTitle></CardHeader>
+          <CardContent>
+            <DataTable
+              columns={connectionColumns}
+              rows={connections}
+              getRowKey={(c) => `${c.memberId}:${c.provider}`}
+              loading={statusQuery.isLoading}
+              empty={<EmptyState compact title={t('settings.connectionsPanel.noConnections')} />}
+              caption={t('settings.connectionsPanel.title')}
+              density="compact"
+            />
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.feedsTitle')}</CardTitle></CardHeader>
-        <CardContent>
-          <DataTable
-            columns={feedColumns}
-            rows={feeds}
-            getRowKey={(f) => f.feedKey}
-            loading={statusQuery.isLoading}
-            empty={<EmptyState compact title={t('settings.connectionsPanel.noFeeds')} />}
-            rowClassName={(f) => (f.consecutiveFailures > 0 ? 'bg-danger-bg' : undefined)}
-            caption={t('settings.connectionsPanel.feedsTitle')}
-            density="compact"
-          />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-base">{t('settings.connectionsPanel.feedsTitle')}</CardTitle></CardHeader>
+          <CardContent>
+            <DataTable
+              columns={feedColumns}
+              rows={feeds}
+              getRowKey={(f) => f.feedKey}
+              loading={statusQuery.isLoading}
+              empty={<EmptyState compact title={t('settings.connectionsPanel.noFeeds')} />}
+              rowClassName={(f) => (f.consecutiveFailures > 0 ? 'bg-danger-bg' : undefined)}
+              caption={t('settings.connectionsPanel.feedsTitle')}
+              density="compact"
+            />
+          </CardContent>
+        </Card>
+      </>)}
     </div>
   );
 }

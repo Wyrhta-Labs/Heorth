@@ -137,6 +137,26 @@ describe('ConnectionsPanel', () => {
     expect(screen.queryByText('No feeds have synced yet.')).toBeNull();
   });
 
+  it('shows one retry, not the empty states, when the first status request fails', () => {
+    const refetch = vi.fn();
+    status.current = { data: undefined, isLoading: false, isError: true, refetch };
+    renderPanel();
+    expect(screen.queryByText('No feeds have synced yet.')).toBeNull();
+    expect(screen.queryByText('No members have connected an account yet.')).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load this right now.');
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(refetch).toHaveBeenCalled();
+    // The sync trigger stays available.
+    expect(screen.getByRole('button', { name: /sync now/i })).toBeInTheDocument();
+  });
+
+  it('keeps the last answer when a background refetch fails', () => {
+    status.current = { ...fullStatus, isError: true, refetch: vi.fn() };
+    renderPanel();
+    expect(screen.getByText('anna@example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('below md, renders connections and feeds as cards without a table', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
     renderPanel();

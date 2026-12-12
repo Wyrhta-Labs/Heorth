@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ConnectionsPanel from './connections-panel';
 
@@ -17,8 +17,8 @@ vi.mock('@/api/m365', () => ({
   getIntegrationsStatus: vi.fn(),
   triggerIntegrationsSync: (...args: unknown[]) => syncNow(...args),
 }));
-vi.mock('@/hooks/use-m365', () => ({
-  useIntegrationsStatus: () => ({
+const status = vi.hoisted(() => ({ current: null as unknown }));
+const fullStatus = {
     data: { data: {
       connections: [{
         provider: 'm365', memberId: 'b', accountLabel: 'anna@example.com', status: 'active',
@@ -30,10 +30,11 @@ vi.mock('@/hooks/use-m365', () => ({
       ],
     } },
     isLoading: false,
-  }),
-}));
+};
+vi.mock('@/hooks/use-m365', () => ({ useIntegrationsStatus: () => status.current }));
 
-afterEach(() => { cleanup(); syncNow.mockReset(); toast.mockReset(); });
+beforeEach(() => { status.current = fullStatus; });
+afterEach(() => { cleanup(); syncNow.mockReset(); toast.mockReset(); vi.unstubAllGlobals(); });
 
 // ConnectionsPanel calls useQueryClient() (to invalidate the M365 status query
 // after a manual sync), so it needs a QueryClientProvider ancestor — the
@@ -110,5 +111,37 @@ describe('ConnectionsPanel', () => {
   it('shows the sync trigger by default', () => {
     renderPanel();
     expect(screen.getByRole('button', { name: /sync now/i })).toBeInTheDocument();
+  });
+
+  it('renders both lists as shared tables and marks the failing feed row', () => {
+    renderPanel();
+    const conns = screen.getByRole('table', { name: 'Connections' });
+    expect(within(conns).getByRole('rowheader', { name: 'Anna' })).toBeInTheDocument();
+    const feeds = screen.getByRole('table', { name: 'Feed health' });
+    expect(within(feeds).getByRole('rowheader', { name: 'm365:todo:member:b:list1' }).closest('tr')).toHaveClass('bg-danger-bg');
+    expect(within(feeds).getByRole('rowheader', { name: 'm365:calendar:member:b' }).closest('tr')).not.toHaveClass('bg-danger-bg');
+  });
+
+  it('shows empty states for no connections and no feeds instead of empty tables', () => {
+    status.current = { data: { data: { connections: [], feeds: [] } }, isLoading: false };
+    renderPanel();
+    expect(screen.getByText('No members have connected an account yet.')).toBeInTheDocument();
+    expect(screen.getByText('No feeds have synced yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('shows skeleton rows, not the empty states, while the status loads', () => {
+    status.current = { data: undefined, isLoading: true };
+    renderPanel();
+    expect(screen.getByRole('status', { name: 'Connections: Loading…' })).toBeInTheDocument();
+    expect(screen.queryByText('No feeds have synced yet.')).toBeNull();
+  });
+
+  it('below md, renders connections and feeds as cards without a table', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    renderPanel();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(within(screen.getByRole('list', { name: 'Connections' })).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(screen.getByRole('list', { name: 'Feed health' })).getAllByRole('listitem')).toHaveLength(2);
   });
 });

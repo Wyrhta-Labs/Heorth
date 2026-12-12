@@ -44,6 +44,8 @@ export interface DataTableProps<T> {
   zebra?: boolean;
   /** comfortable: ≥44px rows (touch, default); compact: ≥40px (desktop-first tables). */
   density?: 'comfortable' | 'compact';
+  /** Extra classes for one row (table row or card), e.g. a state ground. */
+  rowClassName?: (row: T) => string | undefined;
   /** Visually hidden table caption; also names the card list below md. */
   caption?: string;
   className?: string;
@@ -76,7 +78,7 @@ function SortIcon({ dir }: { dir?: 'asc' | 'desc' }) {
  */
 export function DataTable<T>({
   columns, rows, getRowKey, sort, onSortChange, empty, loading, onRowClick, rowLabel,
-  stickyHeader, zebra, density = 'comfortable', caption, className,
+  stickyHeader, zebra, density = 'comfortable', rowClassName, caption, className,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   const wide = useMediaQuery(MD_UP);
@@ -130,7 +132,7 @@ export function DataTable<T>({
         )}
         <ul aria-label={caption} className="space-y-2">
           {rows.map((row) => (
-            <li key={getRowKey(row)} data-row className="rounded-card border border-line bg-surface p-3">
+            <li key={getRowKey(row)} data-row className={cn('rounded-card border border-line bg-surface p-3', rowClassName?.(row))}>
               <div className={cn('font-medium text-fg', first!.className)}>{titleOf(row)}</div>
               {rest.length > 0 && (
                 <dl className="mt-1.5 grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -187,7 +189,7 @@ export function DataTable<T>({
         </thead>
         <tbody className={cn(zebra && 'zebra')}>
           {rows.map((row) => (
-            <tr key={getRowKey(row)} className={cn('border-b border-line transition-colors last:border-0 hover:bg-surface-2', rowHeight)}>
+            <tr key={getRowKey(row)} className={cn('border-b border-line transition-colors last:border-0 hover:bg-surface-2', rowHeight, rowClassName?.(row))}>
               {cols.map((c, i) => {
                 const cls = cn('px-3 py-1.5 align-middle', alignClass(c), c.secondary && 'max-md:hidden', c.className);
                 return i === 0

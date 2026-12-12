@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db } from '../src/db/index.js';
+import { ethelAssets } from '../src/modules/ethel/schema.js';
 import { seedTestHousehold, authHeaders } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { ALL_MODULES } from '../src/modules/index.js';
@@ -126,17 +127,20 @@ describe('ethel asset routes', () => {
 
   it('orders equal names by id, so same-name assets split across a page boundary deterministically', async () => {
     const { adult } = await seedTestHousehold();
-    const ids: string[] = [];
-    for (let i = 0; i < 5; i++) {
-      const res = await app.request('/api/v1/ethel/assets', {
-        method: 'POST', headers: authHeaders(adult.jwt), body: JSON.stringify({ name: 'Smoke detector' }),
-      });
-      ids.push(((await res.json()) as { data: { id: string } }).data.id);
-    }
-    ids.sort();
+    // Fixed ids, inserted OUT of id order: insertion (physical) order differs
+    // from the expected order, so a name-only ORDER BY cannot pass by chance.
+    const ids = [
+      '00000000-0000-4000-8000-000000000004',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000005',
+      '00000000-0000-4000-8000-000000000002',
+      '00000000-0000-4000-8000-000000000003',
+    ];
+    for (const id of ids) await db.insert(ethelAssets).values({ id, name: 'Smoke detector' });
+    const expected = [...ids].sort();
 
-    // Walk the list two at a time and repeat the walk: each page is the same
-    // slice of the (name, id) order every time, with no repeats or gaps.
+    // Walk the list two at a time, twice: each page is the same slice of the
+    // (name, id) order every time, with no repeats or gaps.
     for (let round = 0; round < 2; round++) {
       const seen: string[] = [];
       for (const offset of [0, 2, 4]) {
@@ -146,7 +150,7 @@ describe('ethel asset routes', () => {
         expect(body.meta.total).toBe(5);
         seen.push(...body.data.map((a) => a.id));
       }
-      expect(seen).toEqual(ids);
+      expect(seen).toEqual(expected);
     }
   });
 

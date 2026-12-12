@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { LedgerEntry, LedgerMeta } from '@/lib/types';
 
@@ -14,6 +14,7 @@ import { restartPagedList } from '@/hooks/use-paged-list';
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   getAccountLedger.mockReset();
 });
 
@@ -184,5 +185,34 @@ describe('LedgerView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Utilities')).toBeInTheDocument();
     expect(offsets()).toEqual([0, 1, 0, 0, 1]);
+  });
+
+  it('shows an empty state instead of an empty table when the account has no transactions', async () => {
+    getAccountLedger.mockResolvedValue({ data: [], meta: meta({ total: 0, offset: 0 }) });
+    renderWithClient(<LedgerView accountId="a1" />);
+    expect(await screen.findByText('No transactions in this account yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('keeps the server order with running balances and offers no sort control', async () => {
+    getAccountLedger.mockResolvedValue({ data: [...page1, ...page2], meta: meta({ total: 2, offset: 0 }) });
+    renderWithClient(<LedgerView accountId="a1" />);
+    const table = await screen.findByRole('table', { name: 'Ledger' });
+    expect(within(table).getAllByRole('rowheader').map((h) => h.textContent)).toEqual([
+      expect.stringContaining('2026'), expect.stringContaining('2026'),
+    ]);
+    expect(within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)).toEqual(['Market', 'Rent']);
+    expect(within(table).queryAllByRole('button')).toHaveLength(0);
+    expect(table.querySelector('time[datetime="2026-08-01"]')).not.toBeNull();
+  });
+
+  it('renders one card per entry below md, with Load more still below', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    getAccountLedger.mockResolvedValue({ data: page1, meta: meta({ total: 2, offset: 0 }) });
+    renderWithClient(<LedgerView accountId="a1" />);
+    const list = await screen.findByRole('list', { name: 'Ledger' });
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(within(list).getByRole('listitem')).toHaveTextContent('Market');
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
   });
 });

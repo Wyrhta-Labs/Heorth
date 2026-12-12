@@ -1,25 +1,32 @@
 import { ErrorComponent, type ErrorComponentProps } from '@tanstack/react-router';
 
 /*
- * Router fallbacks: TanStack's stock output, plus the route's one h1.
+ * Router fallbacks: TanStack's stock output, plus the route's one h1 where
+ * nothing else provides it.
  *
- * Both render at the ROOT route, which replaces every page (and with it every
- * other h1), so the heading count stays one however deep the failing route is:
- * - not-found: the router runs with notFoundMode 'root', so an unmatched path
- *   under a layout (/household/members/extra) does not render beneath that
- *   layout's own h1;
- * - errors: every non-root route rethrows (`BubbleRouteError`), so an error in
- *   a child route lands on the root route's boundary.
- * The h1 is visually hidden: the visible output stays the stock one.
+ * Not-found keeps the router's default (fuzzy) placement: it renders in the
+ * Outlet of the deepest matched layout, so the surrounding chrome survives as
+ * on main. Root and the pathless auth layout render no h1, so their fallback
+ * carries a visually hidden one (`NotFoundWithHeading`, the router default).
+ * A layout that already renders a PageHeader (Household) uses the
+ * paragraph-only `StockNotFound`, keeping its own h1 the only one.
+ *
+ * Errors: the root route's error component catches descendant errors and
+ * renders the stock panel with the one h1.
  */
 const FallbackHeading = () => <h1 className="sr-only">Heorth</h1>;
 
-/** Stock not-found output (`<p>Not Found</p>`) with the route's one h1. */
-export function RootNotFound() {
+/** Stock not-found output, for a layout whose PageHeader already owns the h1. */
+export function StockNotFound() {
+  return <p>Not Found</p>;
+}
+
+/** Stock not-found output plus the route's one h1 (root and pathless layouts). */
+export function NotFoundWithHeading() {
   return (
     <>
       <FallbackHeading />
-      <p>Not Found</p>
+      <StockNotFound />
     </>
   );
 }
@@ -34,19 +41,12 @@ export function RootError({ error }: ErrorComponentProps) {
   );
 }
 
-/** Non-root routes hand their error up to the root route's boundary. */
-export function BubbleRouteError({ error }: ErrorComponentProps): never {
-  throw error;
-}
-
-/** Router options that put both fallbacks at the root. */
+/** Router options: the default not-found for layouts without their own h1. */
 export const routerFallbackOptions = {
-  notFoundMode: 'root',
-  defaultErrorComponent: BubbleRouteError,
+  defaultNotFoundComponent: NotFoundWithHeading,
 } as const;
 
-/** Root-route options that render the fallbacks. */
+/** Root-route options: the error screen for the root and every descendant. */
 export const rootFallbackOptions = {
-  notFoundComponent: RootNotFound,
   errorComponent: RootError,
 } as const;

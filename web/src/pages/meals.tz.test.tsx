@@ -3,7 +3,7 @@
 process.env.TZ = 'UTC';
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 
 const ok = { data: { data: [] }, isError: false, refetch: vi.fn() };
 const mutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
@@ -86,6 +86,37 @@ describe('MealsPage in the household time zone', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(cell).toHaveFocus();
+  });
+
+  it('returns focus to the same date and slot when a rotation swaps the planner layout while the picker is open', () => {
+    // A live matchMedia: starts wide (matrix), then flips below md (stacked).
+    let wide = true;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      get matches() { return wide; }, media: query,
+      addEventListener: (_: string, l: () => void) => listeners.add(l),
+      removeEventListener: (_: string, l: () => void) => listeners.delete(l),
+    }));
+    try {
+      render(<MealsPage />);
+      const name = 'Wednesday, July 29th, 2026, Supper: not planned';
+      const matrixCell = screen.getByRole('button', { name });
+      expect(matrixCell.closest('table')).not.toBeNull();
+      matrixCell.focus();
+      fireEvent.click(matrixCell);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      act(() => { wide = false; listeners.forEach((l) => l()); });
+      expect(matrixCell.isConnected).toBe(false);
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const stackedCell = screen.getByRole('button', { name });
+      expect(stackedCell.closest('table')).toBeNull();
+      expect(stackedCell).toHaveFocus();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("generates the shopping list from the household's week", () => {

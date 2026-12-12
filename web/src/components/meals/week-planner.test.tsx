@@ -74,6 +74,33 @@ describe.each([
   });
 });
 
+describe('WeekPlanner cell content', () => {
+  it('treats a real "—" as planned content, and only an entry without content as not planned', () => {
+    const dash: MealPlanEntry[] = [
+      { id: 'd1', createdAt: '', updatedAt: '', date: '2026-07-24', slot: 'lunch', recipeId: null, freeText: '—', cook: null, helper: null },
+      { id: 'd2', createdAt: '', updatedAt: '', date: '2026-07-25', slot: 'lunch', recipeId: null, freeText: null, cook: null, helper: null },
+    ];
+    render(<WeekPlanner days={days} entries={dash} onAssign={() => {}} />);
+    const planned = screen.getByRole('button', { name: 'Friday, July 24th, 2026, Lunch: —' });
+    expect(planned).toHaveTextContent('—');
+    expect(planned).toHaveClass('bg-ember/5');
+    // An entry with neither recipe nor text keeps its "—" mark but is not planned.
+    const bare = screen.getByRole('button', { name: 'Saturday, July 25th, 2026, Lunch: not planned' });
+    expect(bare).toHaveTextContent('—');
+    expect(bare).toHaveClass('border-dashed');
+  });
+
+  it('lets long words wrap, and matrix cells grow from a minimum height', () => {
+    const long: MealPlanEntry[] = [
+      { id: 'l1', createdAt: '', updatedAt: '', date: '2026-07-22', slot: 'supper', recipeId: null, freeText: 'Donaudampfschifffahrtsgesellschaftseintopf', cook: null, helper: null },
+    ];
+    render(<WeekPlanner days={days} entries={long} onAssign={() => {}} />);
+    const b = screen.getByRole('button', { name: /Donaudampf/ });
+    expect(b).toHaveClass('break-words', '[overflow-wrap:anywhere]', 'min-h-16');
+    expect(b).not.toHaveClass('h-16');
+  });
+});
+
 describe('WeekPlanner layouts', () => {
   it('on md and up keeps the matrix: days as column headers, slots as row headers', () => {
     render(<WeekPlanner days={days} entries={entries} onAssign={() => {}} />);

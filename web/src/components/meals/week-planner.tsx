@@ -29,18 +29,23 @@ export default function WeekPlanner({ days, entries, onAssign }: Props) {
 
   const button = (iso: string, slot: (typeof MEAL_SLOTS)[number], className: string) => {
     const entry = cell(iso, slot.value);
-    // The entry carries its recipe; the recipe list is paged and would miss it.
-    const label = entry ? (entry.recipe?.title ?? entry.freeText ?? '—') : null;
+    // What is planned, decided before any display fallback: the entry carries
+    // its recipe (the recipe list is paged and would miss it), else free text.
+    const content = entry?.recipe?.title || entry?.freeText || null;
+    const shown = content ?? (entry ? '—' : '+');
     const name = t('meals.cellLabel', {
       day: format(parseISO(iso), 'PPPP', { locale }),
       slot: t(slot.labelKey),
-      content: label && label !== '—' ? label : t('meals.notPlanned'),
+      content: content ?? t('meals.notPlanned'),
     });
     return (
       <button type="button" aria-label={name} onClick={() => onAssign(iso, slot.value)}
-        className={cn('w-full rounded-lg border p-1.5 text-left', className,
-          label ? 'border-ember/40 bg-ember/5 text-ink' : 'border-dashed border-tan text-ash')}>
-        {label ?? '+'}
+        // Lets the picker return focus to this date and slot even if a
+        // rotation swapped the layout (and this element) while it was open.
+        data-focus-key={`meal-cell:${iso}:${slot.value}`}
+        className={cn('w-full rounded-lg border p-1.5 text-left break-words [overflow-wrap:anywhere]', className,
+          content ? 'border-ember/40 bg-ember/5 text-ink' : 'border-dashed border-tan text-ash')}>
+        {shown}
       </button>
     );
   };
@@ -83,7 +88,7 @@ export default function WeekPlanner({ days, entries, onAssign }: Props) {
           {MEAL_SLOTS.map((s) => (
             <tr key={s.value}>
               <th scope="row" className="text-left text-xs font-normal uppercase text-ash pr-2 whitespace-nowrap">{t(s.labelKey)}</th>
-              {days.map((iso) => <td key={iso}>{button(iso, s, 'h-16 text-xs')}</td>)}
+              {days.map((iso) => <td key={iso}>{button(iso, s, 'min-h-16 text-xs')}</td>)}
             </tr>
           ))}
         </tbody>

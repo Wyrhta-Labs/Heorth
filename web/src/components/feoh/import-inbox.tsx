@@ -64,6 +64,7 @@ function InboxRow({ row, householdCurrency, mappedAccountId }: { row: ImportedTr
 
   return (
     <ListRow
+      wrap
       className="items-baseline gap-2 border-tan bg-transparent p-3"
       primary={<span className="font-medium">{row.payee}</span>}
       secondary={<>{formatDate(row.date)}{row.memo ? ` · ${row.memo}` : ''}</>}

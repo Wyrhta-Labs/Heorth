@@ -98,7 +98,9 @@ const ENTITY_LIST_SURFACES = [
   'components/gewrit/documents-panel.tsx',
 ];
 
-/** A <ul>/<ol> whose className (literal or expression) mentions `zebra`. */
+/** A SYNTAX GUARD, not a rendering check: a <ul>/<ol> JSX tag whose className
+ *  source text (literal or expression) mentions `zebra`. A zebra class built
+ *  elsewhere (a constant, a helper) and passed in by name is not seen. */
 const handRolledZebraLists = (s: Source) => jsxTags(s.sf)
   .filter((t) => ['ul', 'ol'].includes(tagName(t)) && /\bzebra\b/.test(attrValue(attr(t, 'className')) ?? ''))
   .map((t) => `${where(s, t)} <${tagName(t)}>`);
@@ -219,7 +221,7 @@ describe('shared UI guard (self-test)', () => {
     expect(oldTableImports(fixture("import { DataTable } from '@/components/ui/data-table';"))).toHaveLength(0);
   });
 
-  it('sees a zebra <ul>/<ol> in a literal or an expression, not a zebra <div> or a string', () => {
+  it('zebra syntax guard: sees `zebra` in a <ul>/<ol> className literal or expression, not on a <div> or in a string', () => {
     expect(handRolledZebraLists(fixture('const a = <ul className="zebra space-y-1" />;'))).toHaveLength(1);
     expect(handRolledZebraLists(fixture("const a = <ol className={cn('zebra', x)}><li /></ol>;"))).toHaveLength(1);
     expect(handRolledZebraLists(fixture('const a = <div className="zebra" />;'))).toHaveLength(0);
@@ -265,7 +267,7 @@ describe('shared UI guard', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('the Slice 5 list surfaces use EntityList, with no hand-rolled zebra <ul>/<ol>', () => {
+  it('the Slice 5 list surfaces use EntityList, and no <ul>/<ol> there has `zebra` in its className source (syntax guard)', () => {
     const surfaces = ENTITY_LIST_SURFACES.map((rel) => sources.find((s) => s.rel === rel));
     expect(surfaces.filter((s) => !s).length).toBe(0);
     const offenders = surfaces.flatMap((s) => handRolledZebraLists(s!));

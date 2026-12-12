@@ -60,6 +60,22 @@ describe('ListRow', () => {
     expect(li).not.toHaveClass('border-line', 'bg-surface');
   });
 
+  it('wrap: the body keeps its intrinsic width, stays within the row and breaks long tokens', () => {
+    render(<ul><ListRow wrap primary="averyveryverylongunbreakablepayee" trailing={<span>€1,234.56</span>} /></ul>);
+    const li = screen.getByRole('listitem');
+    expect(li).toHaveClass('flex-wrap');
+    const body = li.querySelector('[data-slot="list-row-body"]')!;
+    expect(body).toHaveClass('flex-auto', 'max-w-full', 'min-w-0', 'wrap-anywhere');
+    expect(body).not.toHaveClass('flex-1');
+  });
+
+  it('without wrap the body shrinks next to the trailing content', () => {
+    render(<ul><ListRow primary="Title" trailing={<span>x</span>} /></ul>);
+    const body = screen.getByRole('listitem').querySelector('[data-slot="list-row-body"]')!;
+    expect(body).toHaveClass('flex-1', 'min-w-0');
+    expect(body).not.toHaveClass('wrap-anywhere');
+  });
+
   it('renders children full width under the main line', () => {
     render(<ul><ListRow primary="Payee"><form aria-label="Book" /></ListRow></ul>);
     const form = screen.getByRole('form', { name: 'Book' });
@@ -80,6 +96,9 @@ describe('EntityList', () => {
   it('renders the items in order in a zebra list by default', () => {
     renderList({ 'aria-label': 'Things' });
     const list = screen.getByRole('list', { name: 'Things' });
+    // Explicit role: Preflight's list-style: none makes Safari/VoiceOver drop it.
+    expect(list.tagName).toBe('UL');
+    expect(list).toHaveAttribute('role', 'list');
     expect(list).toHaveClass('zebra');
     expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Alpha', 'Bravo']);
   });

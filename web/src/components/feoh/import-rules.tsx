@@ -45,9 +45,10 @@ export default function ImportRules() {
         className="space-y-0 divide-y divide-tan"
         renderItem={(r) => (
           <ListRow
+            wrap
             className="justify-between gap-2 rounded-none border-0 bg-transparent px-2 py-2"
             primary={(
-              <span className="flex items-baseline gap-3">
+              <span className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-mono text-sm">{r.pattern}</span>
                 <span className="text-sm">→ {envelopeName.get(r.envelopeId) ?? r.envelopeId}</span>
                 <span className="text-xs text-muted">{t('feoh.import.rules.priority')} {r.priority}</span>

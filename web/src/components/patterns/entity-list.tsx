@@ -20,9 +20,17 @@ export interface ListRowProps extends Omit<HTMLAttributes<HTMLLIElement>, 'onCli
   onClick?: () => void;
   /** Extra classes for the body (the button or div around primary/secondary). */
   bodyClassName?: string;
+  /** For rows whose body and trailing content can both be wide (long
+   *  unbreakable text next to an amount or actions): the body keeps its
+   *  intrinsic width, so on a narrow screen the trailing content drops to the
+   *  next line instead of being painted over; the body never exceeds the
+   *  row and long tokens break anywhere. */
+  wrap?: boolean;
   /** Full-width content under the main line, e.g. an inline form. */
   children?: ReactNode;
 }
+
+const WRAP_BODY = 'max-w-full flex-auto wrap-anywhere';
 
 /**
  * One row of an `EntityList`. At least 44px high on a touch screen. Hover
@@ -30,7 +38,7 @@ export interface ListRowProps extends Omit<HTMLAttributes<HTMLLIElement>, 'onCli
  * `@media (hover: hover)`, so touch devices never get a stuck hover.
  */
 export function ListRow({
-  leading, primary, secondary, trailing, onClick, bodyClassName, children, className, ...rest
+  leading, primary, secondary, trailing, onClick, bodyClassName, wrap, children, className, ...rest
 }: ListRowProps) {
   const body = (
     <>
@@ -54,13 +62,14 @@ export function ListRow({
           onClick={onClick}
           className={cn(
             'group/row min-w-0 flex-1 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-11',
+            wrap && WRAP_BODY,
             bodyClassName,
           )}
         >
           {body}
         </button>
       ) : (
-        <div className={cn('min-w-0 flex-1', bodyClassName)}>{body}</div>
+        <div data-slot="list-row-body" className={cn('min-w-0 flex-1', wrap && WRAP_BODY, bodyClassName)}>{body}</div>
       )}
       {trailing}
       {children && <div className="basis-full">{children}</div>}
@@ -97,7 +106,9 @@ export function EntityList<T>({
   if (loading) return <Skeleton variant="list" rows={loadingRows} />;
   if (items.length === 0) return empty ? <EmptyState {...empty} /> : null;
   return (
-    <ul data-slot="entity-list" aria-label={ariaLabel} className={cn(zebra && 'zebra', 'space-y-1', className)}>
+    // An explicit list role: Preflight strips list-style, and Safari/VoiceOver
+    // then drops the list semantics of a plain <ul>.
+    <ul role="list" data-slot="entity-list" aria-label={ariaLabel} className={cn(zebra && 'zebra', 'space-y-1', className)}>
       {items.map((item) => <Fragment key={getKey(item)}>{renderItem(item)}</Fragment>)}
     </ul>
   );

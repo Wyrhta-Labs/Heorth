@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { QUERY_KEYS } from '@/lib/constants';
+import { QUERY_KEYS, LEDGER_PAGE_SIZE } from '@/lib/constants';
 import * as api from '@/api/feoh';
+import type { LedgerEntry, LedgerMeta } from '@/lib/types';
+import { usePagedList } from '@/hooks/use-paged-list';
 
 export function useAccounts() { return useQuery({ queryKey: QUERY_KEYS.accounts, queryFn: () => api.listAccounts() }); }
 export function useEnvelopes() { return useQuery({ queryKey: QUERY_KEYS.envelopes, queryFn: () => api.listEnvelopes() }); }
@@ -28,6 +30,34 @@ export function useLedger(accountId: string, params: Parameters<typeof api.getAc
     // re-renders (toggling a sibling row, toasts, etc.) from re-firing every
     // account's balance query within the window.
     staleTime: 30_000,
+  });
+}
+
+/**
+ * An account's ledger, LEDGER_PAGE_SIZE rows at a time, oldest first. Running
+ * balances stay correct across pages because the backend computes `balance`
+ * over the full account history, not per page.
+ *
+ * Any invalidation of the ledger key (reconciling, every bank-import write)
+ * restarts the view at offset 0: those writes change balances and can shift
+ * rows between pages, so refetching the loaded pages in place would show a
+ * spliced list. The first page is seeded from AccountsPanel's offset-0 query
+ * (same limit), so expanding an account does not request it a second time.
+ */
+export function useLedgerPages(accountId: string) {
+  const qc = useQueryClient();
+  const firstPageKey = [...QUERY_KEYS.ledger(accountId), { limit: LEDGER_PAGE_SIZE, offset: 0 }];
+  return usePagedList<LedgerEntry, LedgerMeta>({
+    queryKey: [...QUERY_KEYS.ledger(accountId), 'pages'],
+    fetchPage: ({ limit, offset }) => api.getAccountLedger(accountId, { limit, offset }),
+    limit: LEDGER_PAGE_SIZE,
+    enabled: !!accountId,
+    staleTime: 30_000,
+    restartOnInvalidate: true,
+    initialPage: () => {
+      const state = qc.getQueryState<{ data: LedgerEntry[]; meta: LedgerMeta }>(firstPageKey);
+      return state?.data ? { page: state.data, updatedAt: state.dataUpdatedAt } : undefined;
+    },
   });
 }
 

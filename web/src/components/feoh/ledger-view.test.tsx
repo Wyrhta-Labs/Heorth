@@ -40,7 +40,7 @@ describe('LedgerView', () => {
     expect(await screen.findByText('Market')).toBeInTheDocument();
   });
 
-  it('load more fetches the NEXT page via offset 50 and appends its rows without re-fetching page 1', async () => {
+  it('load more fetches the NEXT page at offset + rows received and appends its rows without re-fetching page 1', async () => {
     getAccountLedger.mockImplementation((_id: string, params: { limit?: number; offset?: number } = {}) => {
       if ((params.offset ?? 0) === 0) return Promise.resolve({ data: page1, meta: meta({ offset: 0 }) });
       return Promise.resolve({ data: page2, meta: meta({ offset: 50 }) });
@@ -50,7 +50,9 @@ describe('LedgerView', () => {
     expect(await screen.findByText('Market')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
-    await waitFor(() => expect(getAccountLedger).toHaveBeenCalledWith('a1', { limit: 50, offset: 50 }));
+    // The first page held 1 of 2 rows, so the next page starts at offset 1
+    // (with full pages that is offset 50, one LEDGER_PAGE_SIZE further).
+    await waitFor(() => expect(getAccountLedger).toHaveBeenCalledWith('a1', { limit: 50, offset: 1 }));
     expect(await screen.findByText('Rent')).toBeInTheDocument();
     // Both pages' rows are present at once — page 1 was appended to, not replaced.
     expect(screen.getByText('Market')).toBeInTheDocument();
@@ -148,5 +150,14 @@ describe('LedgerView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(await screen.findByText('Utilities')).toBeInTheDocument();
     expect(screen.getByText('Kassensturz adjustment')).toBeInTheDocument();
+  });
+
+  it('reuses the first page AccountsPanel already fetched, instead of requesting it again', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    qc.setQueryData(['ledger', 'a1', { limit: 50, offset: 0 }], { data: page1, meta: meta({ offset: 0 }) });
+    render(<QueryClientProvider client={qc}><LedgerView accountId="a1" /></QueryClientProvider>);
+
+    expect(await screen.findByText('Market')).toBeInTheDocument();
+    expect(getAccountLedger).not.toHaveBeenCalled();
   });
 });

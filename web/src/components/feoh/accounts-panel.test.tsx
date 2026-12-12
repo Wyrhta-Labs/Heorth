@@ -6,12 +6,14 @@ import { ApiError } from '@/api/client';
 const useAccounts = vi.fn();
 const useEnvelopes = vi.fn();
 const useLedger = vi.fn();
+const useLedgerPages = vi.fn();
 const reconcileMutateAsync = vi.fn();
 
 vi.mock('@/hooks/use-feoh', () => ({
   useAccounts: (...args: unknown[]) => useAccounts(...args),
   useEnvelopes: (...args: unknown[]) => useEnvelopes(...args),
   useLedger: (...args: unknown[]) => useLedger(...args),
+  useLedgerPages: (...args: unknown[]) => useLedgerPages(...args),
   useReconcileAccount: () => ({ mutateAsync: reconcileMutateAsync, isPending: false }),
 }));
 
@@ -24,6 +26,7 @@ afterEach(() => {
   useAccounts.mockReset();
   useEnvelopes.mockReset();
   useLedger.mockReset();
+  useLedgerPages.mockReset();
   reconcileMutateAsync.mockReset();
 });
 
@@ -58,6 +61,7 @@ function setup(opts: {
   useAccounts.mockReturnValue({ data: { data: accounts }, isError: false, isLoading: false });
   useEnvelopes.mockReturnValue({ data: { data: envelopes }, isError: false, isLoading: false });
   useLedger.mockReturnValue({ data: ledger, isError: false, isLoading: false });
+  useLedgerPages.mockReturnValue({ items: ledger.data, meta: ledger.meta, hasMore: false, loadMore: vi.fn() });
   return { accounts, ledger, envelopes };
 }
 

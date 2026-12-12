@@ -1,9 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { QUERY_KEYS } from '@/lib/constants';
+import { QUERY_KEYS, ETHEL_PAGE_SIZE } from '@/lib/constants';
 import * as api from '@/api/ethel';
+import type { EthelAsset, ListMeta } from '@/lib/types';
+import { usePagedList } from '@/hooks/use-paged-list';
 
-export function useEthelAssets(params: Parameters<typeof api.listAssets>[0] = {}) {
-  return useQuery({ queryKey: [...QUERY_KEYS.ethel, params], queryFn: () => api.listAssets(params) });
+export type EthelAssetFilters = Omit<NonNullable<Parameters<typeof api.listAssets>[0]>, 'limit' | 'offset'>;
+
+/**
+ * The asset list, ETHEL_PAGE_SIZE rows at a time, ordered by (name, id) on the
+ * server. Search and every filter are server-side and part of the key, so a
+ * changed filter is a new list starting at offset 0. Every mutation below
+ * invalidates the `ethel` key; for this list that restarts it at offset 0,
+ * because a create, rename or detail change can move rows between pages.
+ */
+export function useEthelAssetPages(filters: EthelAssetFilters) {
+  return usePagedList<EthelAsset, ListMeta>({
+    queryKey: [...QUERY_KEYS.ethel, 'list', filters],
+    fetchPage: ({ limit, offset }) => api.listAssets({ ...filters, limit, offset }),
+    limit: ETHEL_PAGE_SIZE,
+    restartOnInvalidate: true,
+  });
 }
 
 export function useCreateAsset() {

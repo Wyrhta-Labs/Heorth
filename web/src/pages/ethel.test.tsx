@@ -552,3 +552,99 @@ describe('EthelPage paging after a mutation', () => {
     await expectRestartThenLoadMore();
   });
 });
+
+/**
+ * New behaviour in Slice 4 (FilterBar): the search is debounced, the bar
+ * shows the server's total for the current filters, and Reset clears the
+ * search and every filter and restarts paging at offset 0.
+ */
+describe('EthelPage filter bar', () => {
+  const named = (id: string, name: string): EthelAsset => ({ ...asset1, id, name });
+  const rows = [named('a', 'Anvil'), named('b', 'Bellows'), named('c', 'Chisel')];
+  const calls = () => listAssets.mock.calls.map(([p]) => p as { q?: string; offset: number; status?: string; hasFacility?: string });
+
+  beforeEach(() => {
+    // One row per page; meta.total is the server's count for the filters.
+    listAssets.mockImplementation((p: { offset: number }) =>
+      Promise.resolve({ data: rows.slice(p.offset, p.offset + 1), meta: { total: rows.length, limit: 50, offset: p.offset } }));
+  });
+
+  it('labels the search box', async () => {
+    renderPage();
+    expect(screen.getByRole('searchbox', { name: 'Search assets' })).toBeInTheDocument();
+    await screen.findByText('Anvil');
+  });
+
+  it('asks the server once typing pauses, not per keystroke, from offset 0', async () => {
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Bellows')).toBeInTheDocument();
+    listAssets.mockClear();
+
+    const box = screen.getByRole('searchbox', { name: 'Search assets' });
+    for (const v of ['d', 'dr', 'dri', 'drill']) fireEvent.change(box, { target: { value: v } });
+    expect(listAssets).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(calls().map((c) => c.q)).toContain('drill'));
+    expect(calls().map((c) => [c.q, c.offset])).toEqual([['drill', 0]]);
+  });
+
+  it('shows the server total for the current filters, not the loaded rows', async () => {
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('3 assets');
+
+    listAssets.mockImplementation((p: { offset: number }) =>
+      Promise.resolve({ data: [named('z', 'Zither')], meta: { total: 1, limit: 50, offset: p.offset } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decommissioned' }));
+    expect(await screen.findByText('Zither')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 asset');
+  });
+
+  it('shows no count before the first page arrives', () => {
+    listAssets.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('Reset clears the search and every filter, and starts at offset 0', async () => {
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    const reset = screen.getByRole('button', { name: 'Reset' });
+    expect(reset).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Decommissioned' }));
+    fireEvent.click(screen.getByLabelText(/facilit/i));
+    const box = screen.getByRole('searchbox', { name: 'Search assets' });
+    fireEvent.change(box, { target: { value: 'drill' } });
+    await waitFor(() => expect(calls().at(-1)).toMatchObject({ q: 'drill', status: 'decommissioned', hasFacility: 'true' }));
+    fireEvent.change(box, { target: { value: 'drill press' } });
+    listAssets.mockClear();
+
+    fireEvent.click(reset);
+    expect(box).toHaveValue('');
+    await waitFor(() => expect(listAssets).toHaveBeenCalled());
+    // Wait past the debounce: the pending "drill press" must never be sent.
+    await new Promise((r) => setTimeout(r, 400));
+    expect(calls().every((c) => c.q === undefined && c.status === undefined && c.hasFacility === undefined && c.offset === 0)).toBe(true);
+    expect(localStorage.getItem('heorth:ui:ethel:status')).toBe('""');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
+  });
+
+  it('Reset with only unsent search text restarts the list at offset 0', async () => {
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Bellows')).toBeInTheDocument();
+    listAssets.mockClear();
+
+    const box = screen.getByRole('searchbox', { name: 'Search assets' });
+    fireEvent.change(box, { target: { value: 'dr' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(box).toHaveValue('');
+    await waitFor(() => expect(screen.queryByText('Bellows')).not.toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 400));
+    expect(calls().map((c) => [c.q, c.offset])).toEqual([[undefined, 0]]);
+  });
+});

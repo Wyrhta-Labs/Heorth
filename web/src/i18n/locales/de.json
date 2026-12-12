@@ -546,6 +546,8 @@
     "connect": "Verbinden",
     "loadError": "Deine Bibliothek konnte nicht geladen werden.",
     "searchPlaceholder": "Titel oder Autor suchen",
+    "count": "{{count}} von {{loaded}} geladenen Einträgen",
+    "countCapped": "{{count}} von {{loaded}} geladenen Einträgen (nur die ersten {{loaded}} von {{total}} sind geladen)",
     "filters": {
       "allTypes": "Alle Typen",
       "allStatuses": "Alle Status",
@@ -618,6 +620,8 @@
     "title": "Ethel",
     "addAsset": "Neuer Gegenstand",
     "search": "Gegenstände suchen",
+    "count_one": "{{count}} Gegenstand",
+    "count_other": "{{count}} Gegenstände",
     "filterAll": "Alle",
     "filterActive": "Aktiv",
     "filterDecommissioned": "Ausgemustert",

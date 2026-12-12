@@ -546,6 +546,8 @@
     "connect": "Connect",
     "loadError": "We couldn’t load your library.",
     "searchPlaceholder": "Search title or author",
+    "count": "{{count}} of {{loaded}} loaded entries",
+    "countCapped": "{{count}} of {{loaded}} loaded entries (only the first {{loaded}} of {{total}} are loaded)",
     "filters": {
       "allTypes": "All types",
       "allStatuses": "All statuses",
@@ -618,6 +620,8 @@
     "title": "Ethel",
     "addAsset": "Add asset",
     "search": "Search assets",
+    "count_one": "{{count}} asset",
+    "count_other": "{{count}} assets",
     "filterAll": "All",
     "filterActive": "Active",
     "filterDecommissioned": "Decommissioned",

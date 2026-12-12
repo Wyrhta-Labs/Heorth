@@ -1,13 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FilterBar } from './filter-bar';
+import { useState } from 'react';
+import { FilterBar, SEARCH_DEBOUNCE_MS } from './filter-bar';
 
 describe('FilterBar', () => {
   it('renders search, filters, chips, count and reset in that order in one wrapping row', () => {
     render(
       <FilterBar
-        search={<input aria-label="Search" />}
+        search={{ value: '', onChange: () => {}, label: 'Search' }}
         chips={[{ id: 'c', label: 'Serving: Garage', onClear: () => {} }]}
         count="3 assets"
         onReset={() => {}}
@@ -18,7 +19,7 @@ describe('FilterBar', () => {
     const bar = screen.getByTestId('filter-bar');
     expect(bar).toHaveClass('flex', 'flex-wrap');
     const order = [
-      screen.getByRole('textbox', { name: 'Search' }),
+      screen.getByRole('searchbox', { name: 'Search' }),
       screen.getByRole('combobox', { name: 'Status' }),
       screen.getByRole('button', { name: /Serving: Garage/ }),
       screen.getByText('3 assets'),
@@ -47,13 +48,126 @@ describe('FilterBar', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('calls onReset, and not while disabled', async () => {
+  it('calls onReset, and disables Reset while nothing is active', async () => {
     const user = userEvent.setup();
     const onReset = vi.fn();
     const { rerender } = render(<FilterBar onReset={onReset} />);
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     expect(onReset).toHaveBeenCalledTimes(1);
-    rerender(<FilterBar onReset={onReset} resetDisabled />);
+    rerender(<FilterBar onReset={onReset} active={false} />);
     expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
+  });
+});
+
+/** New behaviour in Slice 4: debounced search, the count slot as a live
+ *  region, and a Reset that also clears the search box. */
+describe('FilterBar search, count and reset', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  function Harness({ onSearch, onReset, active }: { onSearch: (v: string) => void; onReset?: () => void; active?: boolean }) {
+    const [q, setQ] = useState('');
+    return (
+      <FilterBar
+        search={{ value: q, onChange: (v) => { setQ(v); onSearch(v); }, label: 'Search assets', placeholder: 'Search' }}
+        count={`q=${q}`}
+        onReset={() => { setQ(''); onReset?.(); }}
+        active={active ?? q !== ''}
+      />
+    );
+  }
+
+  it('labels the search box', () => {
+    render(<Harness onSearch={() => {}} />);
+    expect(screen.getByRole('searchbox', { name: 'Search assets' })).toBeInTheDocument();
+  });
+
+  it('commits the term once, 300ms after the last keystroke', () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+    render(<Harness onSearch={onSearch} />);
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'd' } });
+    act(() => { vi.advanceTimersByTime(200); });
+    fireEvent.change(box, { target: { value: 'dr' } });
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS - 1); });
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(box).toHaveValue('dr');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch).toHaveBeenCalledWith('dr');
+  });
+
+  it('does not commit when the text returns to the committed term', () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+    render(<Harness onSearch={onSearch} />);
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'x' } });
+    fireEvent.change(box, { target: { value: '' } });
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('announces the count politely', () => {
+    render(<Harness onSearch={() => {}} />);
+    expect(screen.getByRole('status')).toHaveTextContent('q=');
+  });
+
+  it('enables Reset while unsent search text is in the box', () => {
+    vi.useFakeTimers();
+    render(<Harness onSearch={() => {}} active={false} />);
+    const reset = screen.getByRole('button', { name: 'Reset' });
+    expect(reset).toBeDisabled();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dr' } });
+    expect(reset).toBeEnabled();
+  });
+
+  it('Reset clears the visible text and cancels the pending commit', () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+    const onReset = vi.fn();
+    render(<Harness onSearch={onSearch} onReset={onReset} />);
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'dr' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(box).toHaveValue('');
+    expect(onReset).toHaveBeenCalledTimes(1);
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('Reset after a committed search clears both the box and the term', () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+    render(<Harness onSearch={onSearch} />);
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'drill' } });
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+    expect(screen.getByRole('status')).toHaveTextContent('q=drill');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(box).toHaveValue('');
+    expect(screen.getByRole('status')).toHaveTextContent(/^q=$/);
+  });
+
+  it('shows a term the page sets itself, dropping a pending one', () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const { rerender } = render(<FilterBar search={{ value: '', onChange, label: 'Search' }} />);
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 'typed' } });
+    rerender(<FilterBar search={{ value: 'from page', onChange, label: 'Search' }} />);
+    expect(box).toHaveValue('from page');
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('commits nothing after unmount', () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const { unmount } = render(<FilterBar search={{ value: '', onChange, label: 'Search' }} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'x' } });
+    unmount();
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

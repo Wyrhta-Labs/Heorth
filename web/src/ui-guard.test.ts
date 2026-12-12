@@ -73,7 +73,7 @@ const RAW_H1_ALLOWED = new Set([...NO_PAGE_HEADER, 'components/layout/route-fall
 
 /** Semantic table markup: only the shared DataTable, and the meal week planner's matrix. */
 const RAW_TABLE_ALLOWED = new Set(['components/ui/data-table.tsx', 'components/meals/week-planner.tsx']);
-const TABLE_TAGS = ['table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'];
+const TABLE_TAGS = ['table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'];
 
 /** The pre-DataTable wrapper, deleted in Slice 3; nothing may bring it back. */
 const OLD_TABLE_WRAPPER = /^components\/ui\/table(\.tsx?)?$/;
@@ -199,7 +199,7 @@ describe('shared UI guard (self-test)', () => {
   });
 
   it('sees every kind of raw table cell and imports of the old table wrapper', () => {
-    expect(rawTableTags(fixture('const a = <table><tbody><tr><td /><th>x</th></tr></tbody></table>;'))).toHaveLength(5);
+    expect(rawTableTags(fixture('const a = <table><colgroup><col /></colgroup><tbody><tr><td /><th>x</th></tr></tbody></table>;'))).toHaveLength(7);
     expect(rawTableTags(fixture("const s = '<td>'; // <table>"))).toHaveLength(0);
     expect(oldTableImports(fixture("import { Table } from '@/components/ui/table';"))).toHaveLength(1);
     expect(oldTableImports(fixture("import { DataTable } from '@/components/ui/data-table';"))).toHaveLength(0);

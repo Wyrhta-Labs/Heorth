@@ -68,6 +68,9 @@ function resolveImport(from: Source, spec: string): string | null {
 /** Routes outside the app shell, with their own full-bleed layout and own h1. */
 const NO_PAGE_HEADER = new Set(['pages/hearth.tsx', 'pages/login.tsx']);
 
+/** Raw h1 allowed: the two routes above, and the router's root fallbacks (stock output + one h1). */
+const RAW_H1_ALLOWED = new Set([...NO_PAGE_HEADER, 'components/layout/route-fallback.tsx']);
+
 /** Interim: semantic table markup allowed until Slice 3's DataTable. */
 const RAW_TABLE_ALLOWED = new Set(['components/ui/table.tsx', 'components/meals/week-planner.tsx']);
 
@@ -76,21 +79,80 @@ const UI_ALLOWED_LIBS = new Set(['lib/utils.ts', 'lib/avatar-palette.ts']);
 
 const rawSelects = (s: Source) => jsxTags(s.sf).filter((t) => tagName(t) === 'select').map((t) => where(s, t));
 
-function unlabelledSelects(s: Source): string[] {
+/** Local names the shared Select is bound to in a file (`Select`, or an alias). */
+function selectNames(s: Source): Set<string> {
+  const names = new Set<string>();
+  for (const st of s.sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue;
+    if (resolveImport(s, st.moduleSpecifier.text) !== 'components/ui/select.tsx') continue;
+    const bindings = st.importClause?.namedBindings;
+    if (bindings && ts.isNamedImports(bindings)) {
+      for (const el of bindings.elements) {
+        if ((el.propertyName ?? el.name).text === 'Select') names.add(el.name.text);
+      }
+    }
+  }
+  return names;
+}
+
+/** A static string attribute value, or undefined when it is an expression. */
+function literal(a: ts.JsxAttribute | undefined): string | undefined {
+  const init = a?.initializer;
+  if (!init) return undefined;
+  if (ts.isStringLiteral(init)) return init.text;
+  if (ts.isJsxExpression(init) && init.expression
+    && (ts.isStringLiteral(init.expression) || ts.isNoSubstitutionTemplateLiteral(init.expression))) return init.expression.text;
+  return undefined;
+}
+
+/**
+ * A SYNTAX HEURISTIC for "this Select has a label", not an accessibility
+ * check — the page tests assert real accessible names with
+ * getByRole('combobox', { name }). Accepted: a non-empty aria-label; an
+ * aria-labelledby whose value some element in the same file uses as its id;
+ * a surrounding <Field>; or an id that a Label/label htmlFor in the same file
+ * points at (an id alone is not enough). Values are compared as source text.
+ */
+function selectsWithoutLabelSyntax(s: Source): string[] {
+  const names = selectNames(s);
+  if (names.size === 0) return [];
   const tags = jsxTags(s.sf);
   const htmlFors = new Set(
     tags.filter((t) => ['Label', 'label'].includes(tagName(t)))
       .map((t) => attrValue(attr(t, 'htmlFor'))).filter(Boolean),
   );
-  return tags.filter((t) => tagName(t) === 'Select').filter((t) => {
+  const ids = new Set(tags.map((t) => attrValue(attr(t, 'id'))).filter(Boolean));
+  return tags.filter((t) => names.has(tagName(t))).filter((t) => {
     // <Select/> sits directly in its parent element; <Select>…</Select> is
     // wrapped in its own JsxElement first.
     const parentEl = ts.isJsxSelfClosingElement(t) ? t.parent : t.parent?.parent;
     const wrappedInField = !!parentEl && ts.isJsxElement(parentEl) && parentEl.openingElement.tagName.getText() === 'Field';
-    const named = attr(t, 'aria-label') || attr(t, 'aria-labelledby');
+    const ariaLabel = attr(t, 'aria-label');
+    const namedByAria = !!ariaLabel && literal(ariaLabel)?.trim() !== '' && !!ariaLabel.initializer;
+    const labelledBy = attrValue(attr(t, 'aria-labelledby'));
+    const namedByRef = !!labelledBy && ids.has(labelledBy);
     const id = attrValue(attr(t, 'id'));
-    return !(wrappedInField || named || (id && htmlFors.has(id)));
+    return !(wrappedInField || namedByAria || namedByRef || (id && htmlFors.has(id)));
   }).map((t) => where(s, t));
+}
+
+/** Every module specifier a file pulls in: static, `import type`, re-exports,
+ *  dynamic import() and `typeof import('…')` type queries. */
+function importSpecifiers(sf: ts.SourceFile): ts.StringLiteralLike[] {
+  const out: ts.StringLiteralLike[] = [];
+  walk(sf, (n) => {
+    if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteralLike(n.moduleSpecifier)) out.push(n.moduleSpecifier);
+    else if (ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword && n.arguments[0] && ts.isStringLiteralLike(n.arguments[0])) out.push(n.arguments[0]);
+    else if (ts.isImportTypeNode(n) && ts.isLiteralTypeNode(n.argument) && ts.isStringLiteralLike(n.argument.literal)) out.push(n.argument.literal);
+  });
+  return out;
+}
+
+function uiBoundaryViolations(s: Source): string[] {
+  return importSpecifiers(s.sf)
+    .map((spec) => resolveImport(s, spec.text))
+    .filter((target): target is string => !!target && !target.startsWith('components/ui/') && !UI_ALLOWED_LIBS.has(target))
+    .map((target) => `${s.rel} -> ${target}`);
 }
 
 const fixture = (code: string): Source => ({
@@ -105,11 +167,31 @@ describe('shared UI guard (self-test)', () => {
     expect(rawSelects(fixture("const s = '<select>'; // <select>"))).toHaveLength(0);
   });
 
-  it('does not accept an id alone as a Select label', () => {
-    expect(unlabelledSelects(fixture('const a = <Select id="x" />;'))).toHaveLength(1);
-    expect(unlabelledSelects(fixture('const a = <><Label htmlFor="x">X</Label><Select id="x" /></>;'))).toHaveLength(0);
-    expect(unlabelledSelects(fixture('const a = <Select aria-label="X" />;'))).toHaveLength(0);
-    expect(unlabelledSelects(fixture('const a = <Field label="X"><Select /></Field>;'))).toHaveLength(0);
+  it('label-syntax heuristic: rejects an id alone, an empty aria-label and a dangling aria-labelledby', () => {
+    const imp = "import { Select } from '@/components/ui/select';\n";
+    const check = (code: string) => selectsWithoutLabelSyntax(fixture(imp + code));
+    expect(check('const a = <Select id="x" />;')).toHaveLength(1);
+    expect(check('const a = <Select aria-label="" />;')).toHaveLength(1);
+    expect(check("const a = <Select aria-label={''} />;")).toHaveLength(1);
+    expect(check('const a = <Select aria-labelledby="nowhere" />;')).toHaveLength(1);
+    expect(check('const a = <><span id="lbl">X</span><Select aria-labelledby="lbl" /></>;')).toHaveLength(0);
+    expect(check('const a = <><Label htmlFor="x">X</Label><Select id="x" /></>;')).toHaveLength(0);
+    expect(check('const a = <Select aria-label="X" />;')).toHaveLength(0);
+    expect(check('const a = <Select aria-label={t(\'k\')} />;')).toHaveLength(0);
+    expect(check('const a = <Field label="X"><Select /></Field>;')).toHaveLength(0);
+  });
+
+  it('label-syntax heuristic follows an aliased Select import', () => {
+    const code = "import { Select as Picker } from '@/components/ui/select';\nconst a = <Picker id=\"x\" />;";
+    expect(selectsWithoutLabelSyntax(fixture(code))).toHaveLength(1);
+  });
+
+  it('import boundary sees dynamic import() and type-only imports', () => {
+    const ui = (code: string): Source => ({ ...fixture(code), rel: 'components/ui/x.tsx', path: join(SRC, 'components/ui/x.tsx') });
+    expect(uiBoundaryViolations(ui("const m = import('@/api/client');"))).toHaveLength(1);
+    expect(uiBoundaryViolations(ui("import type { Task } from '@/lib/types';"))).toHaveLength(1);
+    expect(uiBoundaryViolations(ui("type C = typeof import('@/lib/constants');"))).toHaveLength(1);
+    expect(uiBoundaryViolations(ui("import { cn } from '@/lib/utils';"))).toHaveLength(0);
   });
 });
 
@@ -138,22 +220,13 @@ describe('shared UI guard', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('every Select is labelled: aria-label(ledby), a Field around it, or an id some Label/label points at', () => {
-    const offenders = sources.filter((x) => !x.rel.startsWith('components/ui/')).flatMap(unlabelledSelects);
+  it('every Select has label syntax (heuristic; accessible names are asserted in the page tests)', () => {
+    const offenders = sources.filter((x) => !x.rel.startsWith('components/ui/')).flatMap(selectsWithoutLabelSyntax);
     expect(offenders).toEqual([]);
   });
 
-  it('components/ui/ imports nothing from the domain (resolved paths)', () => {
-    const offenders: string[] = [];
-    for (const s of sources.filter((x) => x.rel.startsWith('components/ui/'))) {
-      walk(s.sf, (n) => {
-        const spec = (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteral(n.moduleSpecifier)
-          ? n.moduleSpecifier.text : null;
-        if (!spec) return;
-        const target = resolveImport(s, spec);
-        if (target && !target.startsWith('components/ui/') && !UI_ALLOWED_LIBS.has(target)) offenders.push(`${s.rel} -> ${target}`);
-      });
-    }
+  it('components/ui/ imports nothing from the domain (resolved paths, incl. dynamic and type imports)', () => {
+    const offenders = sources.filter((x) => x.rel.startsWith('components/ui/')).flatMap(uiBoundaryViolations);
     expect(offenders).toEqual([]);
   });
 
@@ -162,7 +235,7 @@ describe('shared UI guard', () => {
     expect(pages.length).toBeGreaterThan(0);
     const missing = pages.filter((s) => !jsxTags(s.sf).some((t) => tagName(t) === 'PageHeader')).map((s) => s.rel);
     const rawH1 = sources
-      .filter((s) => !s.rel.startsWith('components/ui/') && !NO_PAGE_HEADER.has(s.rel))
+      .filter((s) => !s.rel.startsWith('components/ui/') && !RAW_H1_ALLOWED.has(s.rel))
       .flatMap((s) => jsxTags(s.sf).filter((t) => tagName(t) === 'h1').map((t) => where(s, t)));
     expect({ missing, rawH1 }).toEqual({ missing: [], rawH1: [] });
   });

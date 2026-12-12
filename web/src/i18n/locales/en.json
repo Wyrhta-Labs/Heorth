@@ -7,11 +7,7 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "loadFailed": "We couldn’t load this right now.",
-    "checkConnection": "Check your connection and try again.",
-    "notFoundTitle": "Page not found",
-    "notFoundHint": "This address does not lead anywhere in Heorth.",
-    "backHome": "Back to the start page",
-    "errorTitle": "Something went wrong"
+    "checkConnection": "Check your connection and try again."
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },

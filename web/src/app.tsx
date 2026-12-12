@@ -8,7 +8,7 @@ import { TOKEN_KEY } from '@/api/client';
 import '@/i18n';
 import AppShell from '@/components/layout/app-shell';
 import UpdateBanner from '@/components/pwa/update-banner';
-import { RouteNotFound, RouteError } from '@/components/layout/route-fallback';
+import { rootFallbackOptions, routerFallbackOptions } from '@/components/layout/route-fallback';
 import LoginPage from '@/pages/login';
 import DashboardPage from '@/pages/dashboard';
 import CalendarPage from '@/pages/calendar';
@@ -34,6 +34,7 @@ const queryClient = new QueryClient({
 // than beside <RouterProvider> so it can read the current route (it needs
 // router context to suppress itself on /hearth — see the component for why).
 const rootRoute = createRootRoute({
+  ...rootFallbackOptions,
   component: () => (
     <>
       <UpdateBanner />
@@ -118,12 +119,8 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-// Fallback screens carry a page title (one h1) like every other route.
-const router = createRouter({
-  routeTree,
-  defaultNotFoundComponent: RouteNotFound,
-  defaultErrorComponent: RouteError,
-});
+// Stock fallback output at the root route, plus the route's one h1 (see route-fallback.tsx).
+const router = createRouter({ routeTree, ...routerFallbackOptions });
 declare module '@tanstack/react-router' {
   interface Register { router: typeof router; }
 }

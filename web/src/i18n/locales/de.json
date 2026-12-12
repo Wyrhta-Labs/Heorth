@@ -7,11 +7,7 @@
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
     "loadFailed": "Das konnte gerade nicht geladen werden.",
-    "checkConnection": "Prüf deine Verbindung und versuch es nochmal.",
-    "notFoundTitle": "Seite nicht gefunden",
-    "notFoundHint": "Diese Adresse führt in Heorth nirgendwohin.",
-    "backHome": "Zurück zur Startseite",
-    "errorTitle": "Etwas ist schiefgelaufen"
+    "checkConnection": "Prüf deine Verbindung und versuch es nochmal."
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },

@@ -12,11 +12,10 @@ export interface Column<T> {
   align?: 'left' | 'right' | 'center';
   /** Right-aligned with tabular figures (amounts, counts). */
   numeric?: boolean;
+  /** Offers a sort control when the table has onSortChange. Ignored with hideHeader. */
   sortable?: boolean;
   className?: string;
-  /** Hidden below md in the table; still rendered in the card fallback. */
-  secondary?: boolean;
-  /** The header names the column for assistive technology only (e.g. row actions). */
+  /** The header names the column for assistive technology only (e.g. row actions); never sortable. */
   hideHeader?: boolean;
 }
 
@@ -105,7 +104,7 @@ export function DataTable<T>({
     );
   };
 
-  const sortable = (c: Column<unknown>) => !!c.sortable && !!onSortChange;
+  const sortable = (c: Column<unknown>) => !!c.sortable && !c.hideHeader && !!onSortChange;
 
   if (!wide) {
     const sortCols = cols.filter(sortable);
@@ -163,13 +162,14 @@ export function DataTable<T>({
           <tr>
             {cols.map((c) => {
               const dir = sort?.id === c.id ? sort.dir : undefined;
-              const ariaSort = sortable(c) ? (dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none') : undefined;
+              // aria-sort only on the header the rows are actually sorted by.
+              const ariaSort = sortable(c) && dir ? (dir === 'asc' ? 'ascending' : 'descending') : undefined;
               return (
                 <th
                   key={c.id} scope="col" aria-sort={ariaSort}
                   className={cn(
                     'h-10 whitespace-nowrap border-b-[1.5px] border-line bg-surface-2 px-3 text-xs font-bold uppercase tracking-[0.4px] text-muted',
-                    alignClass(c), stickyHeader && 'sticky top-0 z-10', c.secondary && 'max-md:hidden',
+                    alignClass(c), stickyHeader && 'sticky top-0 z-10',
                   )}
                 >
                   {c.hideHeader ? <span className="sr-only">{c.header}</span> : sortable(c) ? (
@@ -191,7 +191,7 @@ export function DataTable<T>({
           {rows.map((row) => (
             <tr key={getRowKey(row)} className={cn('border-b border-line transition-colors last:border-0 hover:bg-surface-2', rowHeight, rowClassName?.(row))}>
               {cols.map((c, i) => {
-                const cls = cn('px-3 py-1.5 align-middle', alignClass(c), c.secondary && 'max-md:hidden', c.className);
+                const cls = cn('px-3 py-1.5 align-middle', alignClass(c), c.className);
                 return i === 0
                   ? <th key={c.id} scope="row" className={cn(cls, 'font-medium text-fg')}>{titleOf(row)}</th>
                   : <td key={c.id} className={cls}>{c.cell(row)}</td>;

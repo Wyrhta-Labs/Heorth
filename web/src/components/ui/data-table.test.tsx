@@ -67,12 +67,13 @@ describe('DataTable (table layout, md and up)', () => {
     expect(screen.getAllByRole('rowgroup')[1]).toHaveClass('zebra');
   });
 
-  it('sortable headers are buttons; aria-sort on the th cycles none → ascending → descending → none', async () => {
+  it('sortable headers are buttons; aria-sort sits only on the sorted th and cycles ascending → descending → off', async () => {
     const user = userEvent.setup();
     render(<Sorted />);
     const th = screen.getByRole('columnheader', { name: 'Amount' });
     const button = within(th).getByRole('button', { name: 'Amount' });
-    expect(th).toHaveAttribute('aria-sort', 'none');
+    expect(th).not.toHaveAttribute('aria-sort');
+    expect(screen.getByRole('columnheader', { name: 'Name' })).not.toHaveAttribute('aria-sort');
     expect(names()).toEqual(['Bread', 'Apples']);
 
     await user.click(button);
@@ -86,13 +87,21 @@ describe('DataTable (table layout, md and up)', () => {
     expect(names()).toEqual(['Apples', 'Bread']);
 
     await user.keyboard(' ');
-    expect(th).toHaveAttribute('aria-sort', 'none');
+    expect(th).not.toHaveAttribute('aria-sort');
 
     // Sorting another column resets the first.
     await user.click(screen.getByRole('button', { name: 'Name' }));
     expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
-    expect(th).toHaveAttribute('aria-sort', 'none');
+    expect(th).not.toHaveAttribute('aria-sort');
     expect(names()).toEqual(['Apples', 'Bread']);
+  });
+
+  it('never makes a column with a hidden header sortable', () => {
+    const hidden: Column<Row>[] = [columns[0]!, { ...columns[2]!, sortable: true }];
+    render(<DataTable columns={hidden} rows={rows} getRowKey={(r) => r.id} sort={{ id: 'actions', dir: 'asc' }} onSortChange={() => {}} />);
+    const th = screen.getByRole('columnheader', { name: 'Actions' });
+    expect(within(th).queryByRole('button')).toBeNull();
+    expect(th).not.toHaveAttribute('aria-sort');
   });
 
   it('offers no sort button and no aria-sort without onSortChange (honest sorting)', () => {

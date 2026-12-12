@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
 import { useEnvelopes } from '@/hooks/use-feoh';
 import { useImportRules, useCreateRule, useUpdateRule, useDeleteRule } from '@/hooks/use-feoh-import';
-import { EmptyState } from '@/components/ui/empty-state';
+import { EntityList, ListRow } from '@/components/patterns/entity-list';
 import { Select } from '@/components/ui/select';
 
 
@@ -38,17 +38,23 @@ export default function ImportRules() {
     <div className="space-y-3">
       <h4 className="font-medium">{t('feoh.import.rules.title')}</h4>
       <p className="text-sm text-muted">{t('feoh.import.rules.intro')}</p>
-      {rules.length === 0 ? (
-        <EmptyState compact title={t('feoh.import.rules.empty')} />
-      ) : (
-        <ul className="zebra divide-y divide-tan">
-          {rules.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
-              <div className="flex items-baseline gap-3">
+      <EntityList
+        items={rules}
+        getKey={(r) => r.id}
+        empty={{ compact: true, title: t('feoh.import.rules.empty') }}
+        className="space-y-0 divide-y divide-tan"
+        renderItem={(r) => (
+          <ListRow
+            wrap
+            className="justify-between gap-2 rounded-none border-0 bg-transparent px-2 py-2"
+            primary={(
+              <span className="flex flex-wrap items-baseline gap-x-3">
                 <span className="font-mono text-sm">{r.pattern}</span>
                 <span className="text-sm">→ {envelopeName.get(r.envelopeId) ?? r.envelopeId}</span>
                 <span className="text-xs text-muted">{t('feoh.import.rules.priority')} {r.priority}</span>
-              </div>
+              </span>
+            )}
+            trailing={(
               <div className="flex gap-2">
                 <Button
                   size="sm"
@@ -65,10 +71,10 @@ export default function ImportRules() {
                   {t('feoh.import.rules.remove')}
                 </Button>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
+            )}
+          />
+        )}
+      />
       <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
         <div className="space-y-1">
           <Label htmlFor="rule-pattern">{t('feoh.import.rules.pattern')}</Label>

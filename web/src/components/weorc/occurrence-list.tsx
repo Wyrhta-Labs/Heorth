@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { RoutineView, WeorcOccurrence } from '@/lib/types';
-import { EmptyState } from '@/components/ui/empty-state';
+import { EntityList, ListRow } from '@/components/patterns/entity-list';
 
-const ROW_CLASS = 'flex items-center justify-between gap-3 rounded-md border border-tan bg-card px-3 py-2';
-const HIGHLIGHT_ROW_CLASS = 'flex items-center justify-between gap-3 rounded-md border border-ember bg-ember/10 px-3 py-2';
+// Appearance on top of ListRow's shared layout (flex, gap, padding, 44px on touch).
+const ROW_CLASS = 'border-tan bg-card';
+const HIGHLIGHT_ROW_CLASS = 'border-ember bg-ember/10';
 
 export interface OccurrenceEntry {
   routine: RoutineView;
@@ -36,33 +37,33 @@ export default function OccurrenceList(
 ) {
   const { t } = useTranslation();
 
-  if (entries.length === 0) {
-    return <EmptyState compact className="py-2" title={emptyMessage} />;
-  }
-
   return (
-    <ul className="zebra space-y-2">
-      {entries.map(({ routine, occurrence }) => (
-        <li
-          key={occurrence.id}
+    <EntityList
+      items={entries}
+      getKey={({ occurrence }) => occurrence.id}
+      empty={{ compact: true, className: 'py-2', title: emptyMessage }}
+      className="space-y-2"
+      renderItem={({ routine, occurrence }) => (
+        <ListRow
           // A stable, positively-asserted hook for "this row is rendering
           // plainly" — the row's classes never change when `projectionError`
           // is set, so a test needs something other than "no error class
           // present" to pin that the plain state is actually what shipped.
           data-projection={occurrence.projectionError ? 'error' : 'ok'}
           data-highlight={highlightDueOn && occurrence.dueOn === highlightDueOn ? 'true' : undefined}
-          // The plain row's class list stays exactly as it was: the Weorc tests
+          // The plain row's class list stays exactly as it is: the Weorc tests
           // pin it to prove a projectionError adds no visual alarm.
           className={highlightDueOn && occurrence.dueOn === highlightDueOn ? HIGHLIGHT_ROW_CLASS : ROW_CLASS}
-        >
-          <div>
-            <p className="text-sm font-medium">{routine.name}</p>
-            <p className="text-xs text-muted">{formatDate(occurrence.dueOn)}</p>
-            {showProjectionProblem && occurrence.projectionError && (
-              <p className="text-xs text-ash">{t('weorc.projectionProblem')}</p>
-            )}
-          </div>
-          {(onComplete || onSkip) && (
+          primary={<span className="text-sm font-medium">{routine.name}</span>}
+          secondary={(
+            <>
+              <span className="block">{formatDate(occurrence.dueOn)}</span>
+              {showProjectionProblem && occurrence.projectionError && (
+                <span className="block text-ash">{t('weorc.projectionProblem')}</span>
+              )}
+            </>
+          )}
+          trailing={(onComplete || onSkip) && (
             <div className="flex shrink-0 gap-2">
               {onComplete && (confirmComplete
                 ? <ConfirmDoneButton onConfirm={() => onComplete(occurrence.id)} />
@@ -73,9 +74,9 @@ export default function OccurrenceList(
               )}
             </div>
           )}
-        </li>
-      ))}
-    </ul>
+        />
+      )}
+    />
   );
 }
 

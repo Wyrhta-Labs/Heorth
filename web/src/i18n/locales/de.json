@@ -13,6 +13,9 @@
     "sortAscending": "aufsteigend",
     "sortDescending": "absteigend"
   },
+  "filterBar": {
+    "reset": "Zurücksetzen"
+  },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },
     "mealSlot": { "breakfast": "Frühstück", "lunch": "Mittagessen", "supper": "Abendessen" },

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState } from '@/components/ui/error-state';
+import { FilterBar } from '@/components/patterns/filter-bar';
 import { retryOf } from '@/lib/query-error';
 import { usePersistedState } from '@/hooks/use-persisted-state';
 import { useConnections, useLibraryItems } from '@/hooks/use-library';
@@ -82,12 +83,11 @@ export default function LibraryPage() {
 
       <ConnectionsPanel connections={connections} />
 
-      <div className="flex flex-wrap gap-2 items-center">
-        <Input placeholder={t('library.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
+      <FilterBar search={<Input placeholder={t('library.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />}>
         {dropdown(mediaType, setMediaType, TYPES, t('library.filters.typeLabel'), t('library.filters.allTypes'), (o) => t(`library.mediaType.${o}`))}
         {dropdown(status, setStatus, STATUSES, t('library.filters.statusLabel'), t('library.filters.allStatuses'), (o) => t(`library.status.${o}`))}
         {dropdown(list, setList, LISTS, t('library.filters.listLabel'), t('library.filters.allLists'), (o) => t(`library.list.${o}`))}
-      </div>
+      </FilterBar>
 
       <Shelf items={items} onOpen={setSelected} />
 

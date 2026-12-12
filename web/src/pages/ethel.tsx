@@ -11,6 +11,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CheckboxRow } from '@/components/ui/checkbox-row';
+import { FilterBar } from '@/components/patterns/filter-bar';
 import { retryOf } from '@/lib/query-error';
 import { cn } from '@/lib/utils';
 import { shadeFor, toneCard } from '@/components/ui/section-tone';
@@ -124,8 +125,17 @@ export default function EthelPage() {
         )}
       />
 
-      <div className="flex flex-wrap gap-2 items-center">
-        <Input placeholder={t('ethel.search')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
+      <FilterBar
+        search={<Input placeholder={t('ethel.search')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />}
+        // The "serves place" chip is both the statement that the filter is on
+        // and the way out of it, so a member who followed the link from the
+        // place manager is not stranded in a filtered list.
+        chips={servesPlaceId ? [{
+          id: 'servesPlace',
+          label: `${t('ethel.places.servingThis')}: ${placePath(places, servesPlaceId)}`,
+          onClear: () => setServesPlaceId(null),
+        }] : []}
+      >
         <div className="flex gap-1">
           {STATUS_FILTERS.map((s) => (
             <button
@@ -172,19 +182,7 @@ export default function EthelPage() {
           checked={hasFacility}
           onChange={(e) => setHasFacility(e.target.checked)}
         />
-        {servesPlaceId && (
-          // Clicking it clears the filter: the chip is both the statement that
-          // the filter is on and the way out of it, so a member who followed
-          // the link from the place manager is not stranded in a filtered list.
-          <button
-            type="button"
-            onClick={() => setServesPlaceId(null)}
-            className="rounded-full bg-ember px-3 py-1 text-sm font-medium text-on-primary"
-          >
-            {t('ethel.places.servingThis')}: {placePath(places, servesPlaceId)} ×
-          </button>
-        )}
-      </div>
+      </FilterBar>
 
       {assets.length === 0 ? (
         <EmptyState title={t('ethel.empty')} />

@@ -322,4 +322,33 @@ describe('usePagedList', () => {
     await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
     expect(srv.offsets()).toEqual([0]);
   });
+
+  it('Retry clicked again during the recovery reload joins it instead of restarting it', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { qc, result } = setup(srv);
+    await loadRows(result, 4);
+
+    srv.state.fail = true;
+    await act(() => restartPagedList(qc, ['rows']));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    srv.state.fail = false;
+    srv.state.version = 'new';
+    srv.state.hold = true;
+    srv.fetchPage.mockClear();
+    const signal = () => qc.getQueryCache().get('["rows","a"]')?.state.fetchStatus;
+    act(() => { void result.current.reset(); });
+    await waitFor(() => expect(signal()).toBe('fetching'));
+    // The error UI is still up while the reload runs; more clicks must not
+    // cancel and resend it.
+    act(() => { void result.current.reset(); });
+    act(() => { void result.current.reset(); });
+    expect(srv.offsets()).toEqual([0]);
+
+    srv.state.hold = false;
+    await srv.release();
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    expect(result.current.isError).toBe(false);
+    expect(srv.offsets()).toEqual([0]);
+  });
 });

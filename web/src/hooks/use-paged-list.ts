@@ -87,6 +87,15 @@ export function restartPagedList(qc: QueryClient, queryKey: QueryKey): Promise<v
   return qc.invalidateQueries({ queryKey });
 }
 
+/** A request for the first page alone is running (not a Load more, and no
+ *  appended pages that a refetch would reload too). */
+function isReloadingFirstPage(query: Query): boolean {
+  const data = query.state.data;
+  return query.state.fetchStatus !== 'idle'
+    && (query.state.fetchMeta as { fetchMore?: unknown } | null)?.fetchMore === undefined
+    && (!isPagedData(data) || data.pages.length <= 1);
+}
+
 function isIdleAndStale(query: Query, staleTime: number): boolean {
   return query.state.fetchStatus === 'idle' && query.isStaleByTime(staleTime);
 }
@@ -188,7 +197,14 @@ export function usePagedList<T, M extends { total: number } = { total: number }>
   }, [qc, hash, hasNextPage, fetchNextPage]);
   const reset = useCallback(() => {
     const query = qc.getQueryCache().get(hash);
-    return query ? restartPagedList(qc, query.queryKey) : Promise.resolve();
+    if (!query) return Promise.resolve();
+    // Already reloading the first page alone (e.g. a Retry clicked again while
+    // the error UI is still up): join that request instead of cancelling and
+    // restarting it.
+    if (isReloadingFirstPage(query)) {
+      return qc.refetchQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false });
+    }
+    return restartPagedList(qc, query.queryKey);
   }, [qc, hash]);
 
   return {

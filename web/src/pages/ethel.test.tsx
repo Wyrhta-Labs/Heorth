@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
 import type { EthelAsset, EthelPlace, Transaction } from '@/lib/types';
 
@@ -605,7 +605,21 @@ describe('EthelPage filter bar', () => {
   it('shows no count before the first page arrives', () => {
     listAssets.mockReturnValue(new Promise(() => {}));
     renderPage();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('shows no count while the first load is paused offline, then the server total', async () => {
+    onlineManager.setOnline(false);
+    try {
+      renderPage();
+      // The query is pending and paused: no request, no meta, so no "0 assets".
+      await new Promise((r) => setTimeout(r, 50));
+      expect(listAssets).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    } finally {
+      onlineManager.setOnline(true);
+    }
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('3 assets'));
   });
 
   it('Reset clears the search and every filter, and starts at offset 0', async () => {
@@ -646,5 +660,78 @@ describe('EthelPage filter bar', () => {
     await waitFor(() => expect(screen.queryByText('Bellows')).not.toBeInTheDocument());
     await new Promise((r) => setTimeout(r, 400));
     expect(calls().map((c) => [c.q, c.offset])).toEqual([[undefined, 0]]);
+  });
+
+  it('Reset clears a remembered include-contents toggle without a place, and restarts at offset 0', async () => {
+    // Remembered from an earlier visit, but with no place it is never sent,
+    // so clearing it does not change the request: Reset restarts the list.
+    localStorage.setItem('heorth:ui:ethel:includeDescendants', 'true');
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    expect(calls()[0]).not.toHaveProperty('includeDescendants', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Bellows')).toBeInTheDocument();
+    listAssets.mockClear();
+
+    const reset = screen.getByRole('button', { name: 'Reset' });
+    expect(reset).toBeEnabled();
+    fireEvent.click(reset);
+    await waitFor(() => expect(screen.queryByText('Bellows')).not.toBeInTheDocument());
+    expect(calls().map((c) => c.offset)).toEqual([0]);
+    expect(localStorage.getItem('heorth:ui:ethel:includeDescendants')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
+  });
+
+  it('Reset clears the place, include contents and serving-place filters', async () => {
+    const garage: EthelPlace = {
+      id: 'p-garage', createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z',
+      name: 'Garage', kind: 'room', parentId: null, notes: null,
+    };
+    listPlaces.mockResolvedValue({ data: [garage] });
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    await screen.findByRole('option', { name: /Garage/ });
+    fireEvent.change(screen.getByLabelText(/^place$/i), { target: { value: 'p-garage' } });
+    fireEvent.click(screen.getByLabelText(/contents/i));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage places' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Systems serving this place' }));
+    const chip = await screen.findByRole('button', { name: 'Clear filter: Systems serving this place: Garage' });
+    await waitFor(() => expect(calls().at(-1)).toMatchObject({
+      placeId: 'p-garage', includeDescendants: 'true', servesPlaceId: 'p-garage',
+    }));
+    listAssets.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => expect(listAssets).toHaveBeenCalled());
+    expect(chip).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^place$/i)).toHaveValue('');
+    expect(screen.getByLabelText(/contents/i)).not.toBeChecked();
+    for (const c of calls()) {
+      expect(c).toMatchObject({ offset: 0 });
+      expect(c).not.toHaveProperty('placeId', 'p-garage');
+      expect(c).not.toHaveProperty('includeDescendants', 'true');
+      expect(c).not.toHaveProperty('servesPlaceId', 'p-garage');
+    }
+    expect(localStorage.getItem('heorth:ui:ethel:placeId')).toBe('null');
+    expect(localStorage.getItem('heorth:ui:ethel:includeDescendants')).toBe('false');
+  });
+
+  it('a filter change during a pending search lands both, and Load more continues that scope', async () => {
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    listAssets.mockClear();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search assets' }), { target: { value: 'an' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Decommissioned' }));
+    await waitFor(() => expect(calls().at(-1)).toMatchObject({ q: 'an', status: 'decommissioned', offset: 0 }));
+    // The status change went out before the term committed, from offset 0.
+    expect(calls()[0]).toMatchObject({ status: 'decommissioned', offset: 0 });
+    expect(calls()[0]!.q).toBeUndefined();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Load more' })).toBeEnabled());
+    listAssets.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Bellows')).toBeInTheDocument();
+    expect(calls()).toEqual([expect.objectContaining({ q: 'an', status: 'decommissioned', offset: 1 })]);
   });
 });

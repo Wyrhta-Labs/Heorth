@@ -14,6 +14,7 @@
     "sortDescending": "descending"
   },
   "filterBar": {
+    "clearFilter": "Clear filter: {{label}}",
     "reset": "Reset"
   },
   "options": {

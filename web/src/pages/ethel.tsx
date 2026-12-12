@@ -106,21 +106,23 @@ export default function EthelPage() {
     }
   };
 
-  const filtered = status !== '' || q !== '' || placeId !== null || includeDescendants || hasFacility || servesPlaceId !== null;
-  // Back to the unfiltered list from offset 0. A filter change is a new
-  // usePagedList scope, which restarts on entry; with nothing filtered (only
-  // unsent search text was cleared) the scope stays, so restart it here.
+  // The filters that reach the request (and so the usePagedList scope).
+  // includeDescendants is only sent with a place, so a remembered toggle
+  // without one changes nothing on the server.
+  const requestFiltered = status !== '' || q !== '' || placeId !== null || hasFacility || servesPlaceId !== null;
+  const filtered = requestFiltered || includeDescendants;
+  // Back to the unfiltered list from offset 0. Clearing a filter that reaches
+  // the request is a new usePagedList scope, which restarts on entry; when
+  // the request does not change (only unsent search text or an orphaned
+  // toggle was cleared) the scope stays, so restart it here.
   const resetFilters = () => {
-    if (!filtered) {
-      void assetsQuery.reset();
-      return;
-    }
     setStatus('');
     setQ('');
     setPlaceId(null);
     setIncludeDescendants(false);
     setHasFacility(false);
     setServesPlaceId(null);
+    if (!requestFiltered) void assetsQuery.reset();
   };
 
   const filterLabel = (s: (typeof STATUS_FILTERS)[number]) => {
@@ -145,8 +147,10 @@ export default function EthelPage() {
         // Debounced: the server is asked once typing pauses, not per keystroke.
         // The term is part of the query key, so a new term starts at offset 0.
         search={{ value: q, onChange: setQ, label: t('ethel.search'), placeholder: t('ethel.search') }}
-        // The server's total for the current filters, not the loaded rows.
-        count={assetsQuery.isLoading ? undefined : t('ethel.count', { count: assetsQuery.total })}
+        // The server's total for the current filters, not the loaded rows -
+        // and only once a page for this scope has arrived (a paused offline
+        // first load has no meta, and must not read as "0 assets").
+        count={assetsQuery.meta ? t('ethel.count', { count: assetsQuery.meta.total }) : undefined}
         onReset={resetFilters}
         active={filtered}
         // The "serves place" chip is both the statement that the filter is on

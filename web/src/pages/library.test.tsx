@@ -9,7 +9,7 @@ vi.mock('@/hooks/use-library', () => ({
     { id: 'c1', memberId: 'm1', provider: 'trakt', label: 'Anna’s Trakt', externalRef: 'anna',
       status: 'active', lastSyncedAt: null, lastSyncError: null, itemCount: 12 },
   ] } }),
-  useLibraryItems: () => useLibraryItemsMock(),
+  useLibraryItems: (params: unknown) => useLibraryItemsMock(params),
   useSearchLibrary: () => ({ ...okList }),
   useCreateLibraryThing: () => mutation,
   useSyncConnection: () => mutation,
@@ -22,7 +22,8 @@ vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }
 
 import LibraryPage from './library';
 
-function useLibraryItemsMock(): unknown { return libraryItemsState.current; }
+const itemParams: unknown[] = [];
+function useLibraryItemsMock(params: unknown): unknown { itemParams.push(params); return libraryItemsState.current; }
 const libraryItemsState: { current: unknown } = { current: okList };
 
 beforeEach(() => {
@@ -113,7 +114,21 @@ describe('LibraryPage filter bar', () => {
   it('shows no count before the entries arrive', () => {
     libraryItemsState.current = { data: undefined, isError: false, isLoading: true, refetch: vi.fn() };
     render(<LibraryPage />);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('counts the matches among the 200 loaded entries when the shelf holds more', async () => {
+    // The real cap: one request with limit 200, the server reports 250.
+    const full = Array.from({ length: 200 }, (_, i) =>
+      item(String(i), i % 10 === 0 ? `Dune ${i}` : `Book ${i}`, ['Someone']));
+    libraryItemsState.current = loaded(full, 250);
+    itemParams.length = 0;
+    render(<LibraryPage />);
+    expect(itemParams.at(-1)).toMatchObject({ limit: 200 });
+    expect(screen.getByRole('status')).toHaveTextContent('200 of 200 loaded entries (only the first 200 of 250 are loaded)');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dune' } });
+    await waitFor(() => expect(screen.getByRole('status'))
+      .toHaveTextContent('20 of 200 loaded entries (only the first 200 of 250 are loaded)'));
   });
 
   it('Reset clears the search and the shelf filters', async () => {

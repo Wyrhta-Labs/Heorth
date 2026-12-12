@@ -38,9 +38,9 @@ describe('FilterBar', () => {
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the clear mark out of the chip’s accessible name', () => {
+  it('names the chip as a clear action that includes its visible label', () => {
     render(<FilterBar chips={[{ id: 'c', label: 'Serving: Garage', onClear: () => {} }]} />);
-    expect(screen.getByRole('button', { name: 'Serving: Garage' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Clear filter: Serving: Garage' })).toBeInTheDocument();
   });
 
   it('renders no count, reset or chips unless supplied', () => {
@@ -106,6 +106,28 @@ describe('FilterBar search, count and reset', () => {
     fireEvent.change(box, { target: { value: '' } });
     act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
     expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the live region mounted and empty until a count arrives, then fills the same node', () => {
+    const { rerender } = render(<FilterBar />);
+    const region = screen.getByRole('status');
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toBeEmptyDOMElement();
+    rerender(<FilterBar count="3 assets" />);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent('3 assets');
+    rerender(<FilterBar />);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toBeEmptyDOMElement();
+  });
+
+  it('does not change the count while typing, only when the term commits', () => {
+    vi.useFakeTimers();
+    render(<Harness onSearch={() => {}} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dr' } });
+    expect(screen.getByRole('status')).toHaveTextContent(/^q=$/);
+    act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS); });
+    expect(screen.getByRole('status')).toHaveTextContent('q=dr');
   });
 
   it('announces the count politely', () => {

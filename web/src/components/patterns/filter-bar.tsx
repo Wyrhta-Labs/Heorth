@@ -11,8 +11,9 @@ export const SEARCH_DEBOUNCE_MS = 300;
 export interface FilterChip {
   /** Stable React key. */
   id: string;
-  /** What is filtered, as the member reads it ("Serving this place: Garage"). */
-  label: ReactNode;
+  /** What is filtered, as the member reads it ("Serving this place: Garage").
+   *  Also part of the chip's accessible name ("Clear filter: …"). */
+  label: string;
   onClear: () => void;
 }
 
@@ -36,8 +37,10 @@ export interface FilterBarProps {
   /** Active-filter chips, each one also the way out of its filter. */
   chips?: FilterChip[];
   /** The result count. The page owns what it counts and how its label says
-   *  so; the bar only places it and announces changes politely. */
-  count?: ReactNode;
+   *  so; the bar only places it and announces changes politely. Pass it only
+   *  for committed results (never per keystroke); undefined leaves the live
+   *  region mounted but empty. */
+  count?: string;
   /** Shows a Reset button. The bar first clears the visible search text and
    *  cancels a pending debounce; the page then resets its filters and paging. */
   onReset?: () => void;
@@ -100,7 +103,6 @@ export function FilterBar({ search, children, chips, count, onReset, active = tr
     onReset?.();
   };
 
-  const hasEnd = count !== undefined || onReset !== undefined;
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)} data-testid="filter-bar">
       {search && (
@@ -120,22 +122,23 @@ export function FilterBar({ search, children, chips, count, onReset, active = tr
         <button
           key={chip.id}
           type="button"
+          aria-label={t('filterBar.clearFilter', { label: chip.label })}
           onClick={chip.onClear}
           className="rounded-full bg-ember px-3 py-1 text-sm font-medium text-on-primary"
         >
           {chip.label} <span aria-hidden>×</span>
         </button>
       ))}
-      {hasEnd && (
-        <div className="ml-auto flex items-center gap-2">
-          {count !== undefined && <span role="status" className="text-sm text-muted">{count}</span>}
-          {onReset && (
-            <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={!active && text === ''}>
-              {t('filterBar.reset')}
-            </Button>
-          )}
-        </div>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {/* Always mounted, so assistive technology has registered the live
+            region before its first text arrives and announces every change. */}
+        <span role="status" aria-live="polite" className="text-sm text-muted">{count ?? ''}</span>
+        {onReset && (
+          <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={!active && text === ''}>
+            {t('filterBar.reset')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

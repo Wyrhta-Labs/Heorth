@@ -3,7 +3,6 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -11,6 +10,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { CheckboxRow } from '@/components/ui/checkbox-row';
+import { FilterBar } from '@/components/patterns/filter-bar';
 import { retryOf } from '@/lib/query-error';
 import { cn } from '@/lib/utils';
 import { shadeFor, toneCard } from '@/components/ui/section-tone';
@@ -106,6 +106,25 @@ export default function EthelPage() {
     }
   };
 
+  // The filters that reach the request (and so the usePagedList scope).
+  // includeDescendants is only sent with a place, so a remembered toggle
+  // without one changes nothing on the server.
+  const requestFiltered = status !== '' || q !== '' || placeId !== null || hasFacility || servesPlaceId !== null;
+  const filtered = requestFiltered || includeDescendants;
+  // Back to the unfiltered list from offset 0. Clearing a filter that reaches
+  // the request is a new usePagedList scope, which restarts on entry; when
+  // the request does not change (only unsent search text or an orphaned
+  // toggle was cleared) the scope stays, so restart it here.
+  const resetFilters = () => {
+    setStatus('');
+    setQ('');
+    setPlaceId(null);
+    setIncludeDescendants(false);
+    setHasFacility(false);
+    setServesPlaceId(null);
+    if (!requestFiltered) void assetsQuery.reset();
+  };
+
   const filterLabel = (s: (typeof STATUS_FILTERS)[number]) => {
     if (s === 'active') return t('ethel.filterActive');
     if (s === 'decommissioned') return t('ethel.filterDecommissioned');
@@ -124,8 +143,25 @@ export default function EthelPage() {
         )}
       />
 
-      <div className="flex flex-wrap gap-2 items-center">
-        <Input placeholder={t('ethel.search')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
+      <FilterBar
+        // Debounced: the server is asked once typing pauses, not per keystroke.
+        // The term is part of the query key, so a new term starts at offset 0.
+        search={{ value: q, onChange: setQ, label: t('ethel.search'), placeholder: t('ethel.search') }}
+        // The server's total for the current filters, not the loaded rows -
+        // and only once a page for this scope has arrived (a paused offline
+        // first load has no meta, and must not read as "0 assets").
+        count={assetsQuery.meta ? t('ethel.count', { count: assetsQuery.meta.total }) : undefined}
+        onReset={resetFilters}
+        active={filtered}
+        // The "serves place" chip is both the statement that the filter is on
+        // and the way out of it, so a member who followed the link from the
+        // place manager is not stranded in a filtered list.
+        chips={servesPlaceId ? [{
+          id: 'servesPlace',
+          label: `${t('ethel.places.servingThis')}: ${placePath(places, servesPlaceId)}`,
+          onClear: () => setServesPlaceId(null),
+        }] : []}
+      >
         <div className="flex gap-1">
           {STATUS_FILTERS.map((s) => (
             <button
@@ -172,19 +208,7 @@ export default function EthelPage() {
           checked={hasFacility}
           onChange={(e) => setHasFacility(e.target.checked)}
         />
-        {servesPlaceId && (
-          // Clicking it clears the filter: the chip is both the statement that
-          // the filter is on and the way out of it, so a member who followed
-          // the link from the place manager is not stranded in a filtered list.
-          <button
-            type="button"
-            onClick={() => setServesPlaceId(null)}
-            className="rounded-full bg-ember px-3 py-1 text-sm font-medium text-on-primary"
-          >
-            {t('ethel.places.servingThis')}: {placePath(places, servesPlaceId)} ×
-          </button>
-        )}
-      </div>
+      </FilterBar>
 
       {assets.length === 0 ? (
         <EmptyState title={t('ethel.empty')} />

@@ -55,13 +55,9 @@ export const QUERY_KEYS = {
   weorcNavDue: (today: string) => ['weorc', 'routines', 'navDue', today] as const,
 } as const;
 
-/** Member avatar palette (ember / taupe / sage / sky) — hex per the brand guide. */
-export const MEMBER_COLORS: Record<AvatarColor, string> = {
-  ember: '#b5542f',
-  taupe: '#8a7c6a',
-  sage: '#7a8b6f',
-  sky: '#6b7e8c',
-};
+/** Member avatar palette — lives in a neutral module so components/ui/ can
+ *  use it without importing this file; re-exported for existing callers. */
+export { MEMBER_COLORS } from './avatar-palette';
 /** `labelKey`s are literal `options.*` catalog keys — see `src/i18n/locales/en.json`. */
 export const AVATAR_COLOR_OPTIONS = [
   { value: 'ember', labelKey: 'options.avatarColor.ember' },

@@ -1,8 +1,5 @@
 import { cn } from '@/lib/utils';
-import { MEMBER_COLORS } from '@/lib/constants';
-
-/** The palette keys; derived here so components/ui/ needs no domain import. */
-type AvatarColor = keyof typeof MEMBER_COLORS;
+import { MEMBER_COLORS, type AvatarPaletteColor as AvatarColor } from '@/lib/avatar-palette';
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

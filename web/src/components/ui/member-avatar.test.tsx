@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemberAvatar, initials } from './member-avatar';
-import { MEMBER_COLORS } from '@/lib/constants';
+import { MEMBER_COLORS } from '@/lib/avatar-palette';
 
 describe('initials', () => {
   it('derives initials from one or two names', () => {

@@ -7,7 +7,11 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "loadFailed": "We couldn’t load this right now.",
-    "checkConnection": "Check your connection and try again."
+    "checkConnection": "Check your connection and try again.",
+    "actions": "Actions",
+    "sortBy": "Sort by",
+    "sortAscending": "ascending",
+    "sortDescending": "descending"
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },
@@ -241,6 +245,8 @@
     "mealPlanned": "Meal planned",
     "leftoversFreeText": "Leftovers (free text)",
     "leftovers": "Leftovers",
+    "notPlanned": "not planned",
+    "cellLabel": "{{day}}, {{slot}}: {{content}}",
     "listGenerated": "List generated",
     "loadError": "We couldn’t load your meals.",
     "loadMore": "Load more",
@@ -340,6 +346,7 @@
       "difference": "Difference: {{amount}}",
       "laterTransactions": "There are newer transactions - reconcile with today's date.",
       "loadMore": "Load more",
+      "noTransactions": "No transactions in this account yet.",
       "envelopeRequired": "Pick an envelope to book the difference into"
     },
     "import": {
@@ -451,7 +458,9 @@
       "removeLastAdminError": "Cannot remove the last admin",
       "removeFailed": "Failed to remove member",
       "removeConfirm": "Remove {{name}}?",
-      "roleFor": "Role for {{name}}"
+      "roleFor": "Role for {{name}}",
+      "editLabel": "Edit {{name}}",
+      "removeLabel": "Remove {{name}}"
     },
     "form": {
       "displayName": "Display name *",
@@ -475,6 +484,7 @@
       "headerName": "Name",
       "headerPrefix": "Prefix",
       "headerLastUsed": "Last used",
+      "revokeLabel": "Revoke {{name}}",
       "never": "Never",
       "created": "API key created",
       "revoked": "API key revoked",
@@ -497,7 +507,8 @@
       "staleHint": "Unused for 90 days, or never used 30 days after creation.",
       "headerCreated": "Created",
       "revokeConfirm": "Revoke {{member}}’s API key “{{name}}”? Whatever uses it stops working.",
-      "revokeLabel": "Revoke {{name}}"
+      "revokeLabel": "Revoke {{name}}",
+      "tableCaption": "API keys of {{name}}"
     },
     "connectionsPanel": {
       "title": "Connections",
@@ -523,7 +534,8 @@
       "consecutiveFailures": "Consecutive failures",
       "feedOk": "OK",
       "feedFailing": "Failing",
-      "none": "—"
+      "none": "—",
+      "noFeeds": "No feeds have synced yet."
     }
   },
   "library": {

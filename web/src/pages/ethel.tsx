@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -13,11 +13,10 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { CheckboxRow } from '@/components/ui/checkbox-row';
 import { retryOf } from '@/lib/query-error';
 import { cn } from '@/lib/utils';
-import { ETHEL_PAGE_SIZE } from '@/lib/constants';
 import { shadeFor, toneCard } from '@/components/ui/section-tone';
 import { useFormatters } from '@/hooks/use-formatters';
 import { usePersistedState } from '@/hooks/use-persisted-state';
-import { useEthelAssets, useCreateAsset, usePlaces } from '@/hooks/use-ethel';
+import { useEthelAssetPages, useCreateAsset, usePlaces } from '@/hooks/use-ethel';
 import AssetForm from '@/components/ethel/asset-form';
 import AssetDetail from '@/components/ethel/asset-detail';
 import PlacePicker from '@/components/ethel/place-picker';
@@ -47,19 +46,11 @@ export default function EthelPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [placesOpen, setPlacesOpen] = useState(false);
   const [selected, setSelected] = useState<EthelAsset | null>(null);
-  const [offset, setOffset] = useState(0);
-  const [assets, setAssets] = useState<EthelAsset[]>([]);
-  // Offsets already folded into `assets` — guards against re-appending the same
-  // page when this query re-renders with unchanged data (we accumulate rather
-  // than replace). Same idiom as LedgerView.
-  const appendedOffsets = useRef<Set<number>>(new Set());
-  const lastDataUpdatedAt = useRef(0);
 
-  // `limit` stays at ETHEL_PAGE_SIZE (the server caps it at 100 and 400s
-  // anything above); "load more" walks `offset` forward. Search and the status
-  // filter are SERVER-side: a client-side filter would only ever search the
-  // pages already loaded.
-  const assetsQuery = useEthelAssets({
+  // Search and the status filter are SERVER-side: a client-side filter would
+  // only ever search the pages already loaded. Paging (ETHEL_PAGE_SIZE per
+  // request, within the server's cap of 100) lives in useEthelAssetPages.
+  const assetsQuery = useEthelAssetPages({
     status: status || undefined,
     q: q || undefined,
     placeId: placeId ?? undefined,
@@ -71,13 +62,14 @@ export default function EthelPage() {
     // sent as 'false', so the query string carries no dead params.
     hasFacility: hasFacility ? 'true' : undefined,
     servesPlaceId: servesPlaceId ?? undefined,
-    limit: ETHEL_PAGE_SIZE,
-    offset,
   });
+  const assets = assetsQuery.items;
   const createAsset = useCreateAsset();
   const placesQuery = usePlaces();
   const places = placesQuery.data?.data ?? [];
-  const retry = retryOf(assetsQuery);
+  // Retrying restarts the list at offset 0: after a failed load the loaded
+  // pages may be stale, so appending to them could duplicate or skip rows.
+  const retry = retryOf({ isError: assetsQuery.isError, refetch: assetsQuery.reset });
 
   // A remembered place may have been deleted since: once the places are
   // known, drop it (and the toggle that only makes sense with a place)
@@ -90,51 +82,6 @@ export default function EthelPage() {
     }
   }, [placesQuery.isSuccess, places, placeId, setPlaceId, setIncludeDescendants]);
 
-  // A changed filter is a different result set: drop the accumulated pages and
-  // restart at the top rather than paging into a list that no longer matches.
-  useEffect(() => {
-    setAssets([]);
-    appendedOffsets.current = new Set();
-    lastDataUpdatedAt.current = 0;
-    setOffset(0);
-  }, [status, q, placeId, includeDescendants, hasFacility, servesPlaceId]);
-
-  useEffect(() => {
-    const data = assetsQuery.data;
-    if (!data) return;
-    const pageOffset = data.meta.offset ?? 0;
-    const updatedAt = assetsQuery.dataUpdatedAt;
-    const isRefetch = updatedAt > lastDataUpdatedAt.current;
-
-    if (appendedOffsets.current.has(pageOffset)) {
-      if (!isRefetch) return; // Unchanged re-render of already-folded data.
-
-      if (pageOffset === 0) {
-        // Invalidation refetch of the page at the top (create / decommission /
-        // delete all invalidate the ethel key): replace it in place.
-        appendedOffsets.current = new Set([0]);
-        setAssets(data.data);
-        lastDataUpdatedAt.current = updatedAt;
-        return;
-      }
-
-      // Invalidation landed on a LATER page, i.e. the user had loaded more when
-      // a mutation hit. Patching mid-list would either drop earlier rows or
-      // desync the offset math (a create can shift every row, since the list is
-      // sorted by name), so restart at the top. Bookkeeping is updated BEFORE
-      // setOffset so the page-0 fetch it triggers reads as a first-time load.
-      appendedOffsets.current = new Set();
-      lastDataUpdatedAt.current = updatedAt;
-      setAssets([]);
-      setOffset(0);
-      return;
-    }
-
-    appendedOffsets.current.add(pageOffset);
-    setAssets((prev) => (pageOffset === 0 ? data.data : [...prev, ...data.data]));
-    lastDataUpdatedAt.current = updatedAt;
-  }, [assetsQuery.data, assetsQuery.dataUpdatedAt]);
-
   if (retry) {
     return (
       <div className="space-y-6">
@@ -143,8 +90,6 @@ export default function EthelPage() {
       </div>
     );
   }
-
-  const meta = assetsQuery.data?.meta;
 
   // Prefer the freshly refetched row over the plain `selected` snapshot, so
   // the open detail view picks up server-side changes (e.g. decommission)
@@ -262,9 +207,9 @@ export default function EthelPage() {
         </div>
       )}
 
-      {meta && meta.total > assets.length && (
+      {assetsQuery.hasMore && (
         <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={() => setOffset((o) => o + ETHEL_PAGE_SIZE)}>
+          <Button variant="outline" size="sm" onClick={assetsQuery.loadMore} disabled={assetsQuery.isFetching}>
             {t('ethel.loadMore')}
           </Button>
         </div>

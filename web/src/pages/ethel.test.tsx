@@ -449,3 +449,106 @@ describe('EthelPage filter memory', () => {
     expect(localStorage.getItem('heorth:ui:ethel:placeId')).toBe('null');
   });
 });
+
+/**
+ * Every mutation that invalidates the asset list restarts it at offset 0: a
+ * create, a decommission or a place change can move rows between pages, so
+ * the loaded pages are dropped and only the first is reloaded.
+ */
+describe('EthelPage paging after a mutation', () => {
+  const named = (id: string, name: string): EthelAsset => ({ ...asset1, id, name });
+  // One row per page so two pages fit a test; the next offset is offset + rows.
+  const before = [named('a', 'Anvil'), named('b', 'Bellows'), named('c', 'Chisel')];
+  const after = [named('a', 'Anvil'), named('aa', 'Axe'), named('b', 'Bellows'), named('c', 'Chisel')];
+  let rows = before;
+  const offsets = () => listAssets.mock.calls.map(([p]) => (p as { offset: number }).offset);
+
+  beforeEach(() => {
+    rows = before;
+    listAssets.mockImplementation((p: { offset: number }) =>
+      Promise.resolve({ data: rows.slice(p.offset, p.offset + 1), meta: { total: rows.length, limit: 50, offset: p.offset } }));
+  });
+
+  const loadTwoPages = async () => {
+    renderPage();
+    expect(await screen.findByText('Anvil')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Bellows')).toBeInTheDocument();
+    expect(offsets()).toEqual([0, 1]);
+    listAssets.mockClear();
+  };
+
+  const expectRestartThenLoadMore = async () => {
+    // Only the first page is reloaded; the appended page is gone.
+    await waitFor(() => expect(offsets()).toEqual([0]));
+    await waitFor(() => expect(screen.queryByText('Bellows')).not.toBeInTheDocument());
+    expect(screen.getByText('Anvil')).toBeInTheDocument();
+
+    // Load more continues from the refreshed first page.
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Axe')).toBeInTheDocument();
+    expect(offsets()).toEqual([0, 1]);
+    expect(screen.queryByText('Bellows')).not.toBeInTheDocument();
+  };
+
+  it('restarts at offset 0 after creating an asset', async () => {
+    await loadTwoPages();
+    createAsset.mockImplementation(() => {
+      rows = after;
+      return Promise.resolve({ data: after[1] });
+    });
+
+    fireEvent.click(screen.getByText('Add asset'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Axe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(createAsset).toHaveBeenCalled());
+
+    await expectRestartThenLoadMore();
+  });
+
+  it('restarts at offset 0 after decommissioning an asset', async () => {
+    getItemCosts.mockResolvedValue({
+      data: {
+        item: asset1, links: [], recurringBills: [],
+        totals: { capital: 0, tier2: 0, recurring: 0, proceeds: 0, total: 0, perYear: 0, lifetimeDays: 0 },
+      },
+    });
+    await loadTwoPages();
+    decommissionAsset.mockImplementation(() => {
+      rows = after;
+      return Promise.resolve({ data: before[0] });
+    });
+
+    fireEvent.click(screen.getByText('Anvil'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Decommission' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decommission' }));
+    await waitFor(() => expect(decommissionAsset).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+
+    await expectRestartThenLoadMore();
+  });
+
+  it('shows the retry when the restart after a mutation fails, and retrying restarts at offset 0', async () => {
+    await loadTwoPages();
+    let down = true;
+    listAssets.mockImplementation((p: { offset: number }) => (down
+      ? Promise.reject(new Error('server down'))
+      : Promise.resolve({ data: rows.slice(p.offset, p.offset + 1), meta: { total: rows.length, limit: 50, offset: p.offset } })));
+    createAsset.mockImplementation(() => {
+      rows = after;
+      return Promise.resolve({ data: after[1] });
+    });
+
+    fireEvent.click(screen.getByText('Add asset'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Axe' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const retry = await screen.findByRole('button', { name: /try again/i });
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(offsets()).toEqual([0]);
+
+    down = false;
+    listAssets.mockClear();
+    fireEvent.click(retry);
+    await expectRestartThenLoadMore();
+  });
+});

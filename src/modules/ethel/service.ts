@@ -48,8 +48,11 @@ export async function listAssets(q: {
   const where = conditions.length ? and(...conditions) : undefined;
   const limit = Math.min(100, Math.max(1, q.limit ?? 50));
   const offset = Math.max(0, q.offset ?? 0);
+  // `id` breaks ties between equal names: without it Postgres may order them
+  // differently per query, so a same-name asset could repeat on one page and
+  // be skipped on the next.
   const rows = await db.select().from(ethelAssets).where(where)
-    .orderBy(ethelAssets.name).limit(limit).offset(offset);
+    .orderBy(ethelAssets.name, ethelAssets.id).limit(limit).offset(offset);
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(ethelAssets).where(where);
   return { rows, total: count!, limit, offset };
 }

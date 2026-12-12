@@ -1,16 +1,41 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { QUERY_KEYS } from '@/lib/constants';
+import { QUERY_KEYS, ETHEL_PAGE_SIZE } from '@/lib/constants';
 import * as api from '@/api/ethel';
+import type { EthelAsset, ListMeta } from '@/lib/types';
+import { usePagedList, restartPagedList } from '@/hooks/use-paged-list';
 
-export function useEthelAssets(params: Parameters<typeof api.listAssets>[0] = {}) {
-  return useQuery({ queryKey: [...QUERY_KEYS.ethel, params], queryFn: () => api.listAssets(params) });
+const ASSET_LIST_KEY = [...QUERY_KEYS.ethel, 'list'] as const;
+
+/** Restart the asset list at offset 0, and invalidate everything else under
+ *  the `ethel` key (places, the open asset) as every asset-list-changing
+ *  write did before paging. Only the list's own requests are cancelled. */
+function restartAssets(qc: ReturnType<typeof useQueryClient>): Promise<void> {
+  void qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel, predicate: (q) => q.queryKey[1] !== 'list' });
+  return restartPagedList(qc, ASSET_LIST_KEY);
+}
+
+export type EthelAssetFilters = Omit<NonNullable<Parameters<typeof api.listAssets>[0]>, 'limit' | 'offset'>;
+
+/**
+ * The asset list, ETHEL_PAGE_SIZE rows at a time, ordered by (name, id) on the
+ * server. Search and every filter are server-side and part of the key, so a
+ * changed filter is a new list starting at offset 0. Every mutation below
+ * restarts it at offset 0 (`restartAssets`), because a create, rename, detail
+ * or place change can move rows between pages.
+ */
+export function useEthelAssetPages(filters: EthelAssetFilters) {
+  return usePagedList<EthelAsset, ListMeta>({
+    queryKey: [...ASSET_LIST_KEY, filters],
+    fetchPage: ({ limit, offset }) => api.listAssets({ ...filters, limit, offset }),
+    limit: ETHEL_PAGE_SIZE,
+  });
 }
 
 export function useCreateAsset() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: api.AssetInput) => api.createAsset(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel }),
+    onSuccess: () => restartAssets(qc),
   });
 }
 
@@ -18,7 +43,7 @@ export function useUpdateAsset() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: Partial<api.AssetInput> }) => api.updateAsset(id, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel }),
+    onSuccess: () => restartAssets(qc),
   });
 }
 
@@ -27,7 +52,7 @@ export function useDecommissionAsset() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: api.DecommissionInput }) => api.decommissionAsset(id, input),
     onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel });
+      void restartAssets(qc);
       // Server-side TCO totals (proceeds/total) read `asset.disposalProceeds`,
       // which decommission just set — invalidate itemCosts too so an open
       // detail panel's numbers aren't stale when no transaction was linked
@@ -42,7 +67,7 @@ export function useDeleteAsset() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteAsset(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel }),
+    onSuccess: () => restartAssets(qc),
   });
 }
 
@@ -56,22 +81,19 @@ export function useAsset(id: string) {
   });
 }
 
-/** Every detail mutation invalidates the whole `ethel` key, not just this
- *  asset: the list's `hasFacility` / `servesPlaceId` filters change the moment
- *  a detail row appears or goes, so a loaded page is stale either way. The
- *  asset key is a child of `ethel`, so the prefix invalidation covers it -
- *  it is named explicitly all the same, because that is the key the open
- *  panel actually reads. */
-function invalidateDetail(qc: ReturnType<typeof useQueryClient>, id: string): void {
-  qc.invalidateQueries({ queryKey: [...QUERY_KEYS.ethel, 'asset', id] });
-  qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel });
+/** Every detail mutation restarts the asset list, not just this asset: the
+ *  list's `hasFacility` / `servesPlaceId` filters change the moment a detail
+ *  row appears or goes, so a loaded page is stale either way. restartAssets
+ *  also invalidates the open asset's own key. */
+function invalidateDetail(qc: ReturnType<typeof useQueryClient>): void {
+  void restartAssets(qc);
 }
 
 export function useUpsertVehicle() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: api.VehicleInput }) => api.upsertVehicle(id, input),
-    onSuccess: (_, vars) => invalidateDetail(qc, vars.id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -79,7 +101,7 @@ export function useDeleteVehicle() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteVehicle(id),
-    onSuccess: (_, id) => invalidateDetail(qc, id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -87,7 +109,7 @@ export function useUpsertFacility() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: api.FacilityInput }) => api.upsertFacility(id, input),
-    onSuccess: (_, vars) => invalidateDetail(qc, vars.id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -95,7 +117,7 @@ export function useDeleteFacility() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.deleteFacility(id),
-    onSuccess: (_, id) => invalidateDetail(qc, id),
+    onSuccess: () => invalidateDetail(qc),
   });
 }
 
@@ -103,13 +125,12 @@ export function usePlaces() {
   return useQuery({ queryKey: QUERY_KEYS.ethelPlaces, queryFn: () => api.listPlaces() });
 }
 
-/** Every place mutation invalidates the ASSET list too: deleting a place
+/** Every place mutation restarts the ASSET list too: deleting a place
  *  unassigns the assets in it (ON DELETE SET NULL), and a rename changes the
  *  path the asset card renders, so the loaded asset pages are stale either
  *  way. */
 function invalidatePlaces(qc: ReturnType<typeof useQueryClient>): void {
-  qc.invalidateQueries({ queryKey: QUERY_KEYS.ethelPlaces });
-  qc.invalidateQueries({ queryKey: QUERY_KEYS.ethel });
+  void restartAssets(qc);
 }
 
 export function useCreatePlace() {

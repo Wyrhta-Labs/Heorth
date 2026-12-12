@@ -93,9 +93,8 @@ export const ROLE_OPTIONS = [
 ] as const satisfies { value: Role; labelKey: string }[];
 
 /**
- * Feoh ledger page size. Also doubles as the AccountsPanel header-balance
- * fetch size (limit/offset match LedgerView's first page) so the two views
- * share one react-query cache entry instead of firing separate requests.
+ * Feoh ledger page size. AccountsPanel's header balance and LedgerView read
+ * the same paged query (`useLedgerPages`), so they share its first page.
  */
 export const LEDGER_PAGE_SIZE = 50;
 

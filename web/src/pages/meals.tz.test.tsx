@@ -71,9 +71,21 @@ describe('MealsPage in the household time zone', () => {
     expect(heads[6]).toBe('Sun 2');
 
     // Planning Monday's supper writes the household's Monday.
-    fireEvent.click(screen.getAllByRole('button', { name: '+' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Monday, July 27th, 2026, Breakfast: not planned' }));
     fireEvent.click(screen.getByRole('button', { name: /leftovers/i }));
     expect(mutation.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ date: '2026-07-27' }));
+  });
+
+  it('returns focus to the planner cell when the picker closes', async () => {
+    render(<MealsPage />);
+    const cell = screen.getByRole('button', { name: 'Wednesday, July 29th, 2026, Supper: not planned' });
+    cell.focus();
+    fireEvent.click(cell);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(cell).not.toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cell).toHaveFocus();
   });
 
   it("generates the shopping list from the household's week", () => {

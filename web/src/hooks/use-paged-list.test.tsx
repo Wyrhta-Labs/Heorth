@@ -1,161 +1,268 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { usePagedList, restartPagedList, type PageRequest } from './use-paged-list';
+import { usePagedList, restartPagedList, type PageRequest, type PagedResponse } from './use-paged-list';
 
 interface Row { id: string; }
+type Page = PagedResponse<Row>;
 
-/** A server of `total` rows named `${prefix}${n}`, answering limit/offset like the real list endpoints. */
-function server(rows: () => { prefix: string; total: number }) {
-  return vi.fn(({ limit, offset }: PageRequest) => {
-    const { prefix, total } = rows();
-    const data = Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => ({ id: `${prefix}${offset + i}` }));
-    return Promise.resolve({ data, meta: { total } });
+/**
+ * A server of `total` rows named `${version}${n}`, answering limit/offset like
+ * the real list endpoints. With `hold` set, a request answers only when
+ * `release()` is called, with the rows as they were WHEN IT WAS MADE - i.e. a
+ * slow response from before a write.
+ */
+function server(initial: { version: string; total: number }) {
+  const state = { ...initial, hold: false };
+  const held: Array<() => void> = [];
+  const answer = ({ limit, offset }: PageRequest): Page => ({
+    data: Array.from({ length: Math.max(0, Math.min(limit, state.total - offset)) }, (_, i) => ({ id: `${state.version}${offset + i}` })),
+    meta: { total: state.total },
   });
+  const fetchPage = vi.fn((req: PageRequest) => {
+    const page = answer(req);
+    if (!state.hold) return Promise.resolve(page);
+    return new Promise<Page>((resolve) => held.push(() => resolve(page)));
+  });
+  const offsets = () => fetchPage.mock.calls.map(([req]) => req.offset);
+  const release = async () => {
+    await act(async () => { for (const r of held.splice(0)) r(); });
+  };
+  return { state, fetchPage, offsets, release };
 }
 
-function setup<P extends { scope: string; restart?: boolean }>(fetchPage: ReturnType<typeof server>, initial: P) {
+function setup(srv: ReturnType<typeof server>, initialScope = 'a', staleTime?: number) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
   const hook = renderHook(
-    ({ scope, restart }: P) => usePagedList<Row>({
+    ({ scope }: { scope: string }) => usePagedList<Row>({
       queryKey: ['rows', scope],
-      fetchPage,
+      fetchPage: srv.fetchPage,
       limit: 2,
-      restartOnInvalidate: restart,
+      staleTime,
     }),
-    { wrapper, initialProps: initial },
+    { wrapper, initialProps: { scope: initialScope } },
   );
   return { qc, ...hook };
 }
 
 const ids = (items: Row[]) => items.map((r) => r.id);
-const offsets = (fn: ReturnType<typeof server>) => fn.mock.calls.map(([req]) => req.offset);
+
+/** Load the first page and append until `n` rows are shown. */
+async function loadRows(result: { current: ReturnType<typeof usePagedList<Row>> }, n: number) {
+  await waitFor(() => expect(result.current.items.length).toBeGreaterThan(0));
+  while (result.current.items.length < n) {
+    const before = result.current.items.length;
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.items.length).toBeGreaterThan(before));
+  }
+}
+
+afterEach(() => {
+  act(() => focusManager.setFocused(undefined));
+});
 
 describe('usePagedList', () => {
   it('fetches the first page at offset 0, then appends at offset + rows received', async () => {
-    const fetchPage = server(() => ({ prefix: 'r', total: 5 }));
-    const { result } = setup(fetchPage, { scope: 'a' });
+    const srv = server({ version: 'r', total: 5 });
+    const { result } = setup(srv);
 
     await waitFor(() => expect(ids(result.current.items)).toEqual(['r0', 'r1']));
     expect(result.current.total).toBe(5);
     expect(result.current.hasMore).toBe(true);
+    await loadRows(result, 5);
 
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(ids(result.current.items)).toEqual(['r0', 'r1', 'r2', 'r3']));
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(ids(result.current.items)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4']));
-
+    expect(ids(result.current.items)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4']);
     expect(result.current.hasMore).toBe(false);
-    expect(offsets(fetchPage)).toEqual([0, 2, 4]);
-    expect(fetchPage.mock.calls.every(([req]) => req.limit === 2)).toBe(true);
+    expect(srv.offsets()).toEqual([0, 2, 4]);
+    expect(srv.fetchPage.mock.calls.every(([req]) => req.limit === 2)).toBe(true);
   });
 
   it('stops at an empty page even when meta.total claims more rows', async () => {
     const fetchPage = vi.fn(() => Promise.resolve({ data: [] as Row[], meta: { total: 3 } }));
-    const { result } = setup(fetchPage, { scope: 'a' });
+    const { result } = setup({ fetchPage } as unknown as ReturnType<typeof server>);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.hasMore).toBe(false);
   });
 
   it('starts a new scope at offset 0, and a revisited scope at offset 0 even though its pages are cached', async () => {
-    const fetchPage = server(() => ({ prefix: 'r', total: 6 }));
-    const { result, rerender } = setup(fetchPage, { scope: 'a' });
-
-    await waitFor(() => expect(result.current.items).toHaveLength(2));
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.items).toHaveLength(4));
+    const srv = server({ version: 'r', total: 6 });
+    const { result, rerender } = setup(srv);
+    await loadRows(result, 4);
 
     rerender({ scope: 'b' });
     await waitFor(() => expect(result.current.items).toHaveLength(2));
-    expect(fetchPage.mock.calls.at(-1)![0].offset).toBe(0);
+    expect(srv.offsets()).toEqual([0, 2, 0]);
 
-    // Back to the cached scope: only its first page shows, and Load more
-    // continues from there rather than after the four rows seen before.
+    // Back to the cached scope: only its first page shows - from the first
+    // render on - and it reloads that page alone.
     rerender({ scope: 'a' });
     expect(result.current.items).toHaveLength(2);
-    expect(result.current.hasMore).toBe(true);
-    // The stale first page refetches on its own (offset 0); let it settle.
-    await waitFor(() => expect(fetchPage.mock.calls.length).toBe(4));
-    await waitFor(() => expect(result.current.isFetchingMore).toBe(false));
-    expect(offsets(fetchPage).at(-1)).toBe(0);
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    expect(srv.offsets()).toEqual([0, 2, 0, 0]);
     expect(result.current.items).toHaveLength(2);
-    const before = fetchPage.mock.calls.length;
+
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.items).toHaveLength(4));
-    expect(fetchPage.mock.calls.slice(before).map(([req]) => req.offset)).toEqual([2]);
+    expect(srv.offsets()).toEqual([0, 2, 0, 0, 2]);
+  });
+
+  it('A -> B -> A while A\'s Load more is still pending: the old append never lands', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { result, rerender } = setup(srv);
+    await loadRows(result, 2);
+
+    srv.state.hold = true;
+    act(() => result.current.loadMore()); // offset 2, held
+    srv.state.hold = false;
+    rerender({ scope: 'b' });
+    await waitFor(() => expect(result.current.items).toHaveLength(2));
+
+    srv.state.version = 'new';
+    rerender({ scope: 'a' });
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    await srv.release(); // the pre-switch append answers now
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    expect(ids(result.current.items)).toEqual(['new0', 'new1']);
+
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1', 'new2', 'new3']));
   });
 
   it('refetches every loaded page on an ordinary invalidation', async () => {
-    let prefix = 'old';
-    const fetchPage = server(() => ({ prefix, total: 6 }));
-    const { qc, result } = setup(fetchPage, { scope: 'a' });
+    const srv = server({ version: 'old', total: 6 });
+    const { qc, result } = setup(srv);
+    await loadRows(result, 4);
 
-    await waitFor(() => expect(result.current.items).toHaveLength(2));
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.items).toHaveLength(4));
-
-    prefix = 'new';
+    srv.state.version = 'new';
     await act(() => qc.invalidateQueries({ queryKey: ['rows'] }));
     await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1', 'new2', 'new3']));
   });
 
-  it('with restartOnInvalidate, an invalidation with several pages loaded reloads only the first page, and load more continues from it', async () => {
-    let state = { prefix: 'old', total: 6 };
-    const fetchPage = server(() => state);
-    const { qc, result } = setup(fetchPage, { scope: 'a', restart: true });
+  it('restartPagedList with several pages loaded reloads only the first page, and Load more continues from it', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { qc, result } = setup(srv);
+    await loadRows(result, 6);
 
-    await waitFor(() => expect(result.current.items).toHaveLength(2));
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.items).toHaveLength(4));
-    act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.items).toHaveLength(6));
-
-    state = { prefix: 'new', total: 5 };
-    const before = fetchPage.mock.calls.length;
-    await act(() => qc.invalidateQueries({ queryKey: ['rows'] }));
+    srv.state.version = 'new';
+    srv.state.total = 5;
+    srv.fetchPage.mockClear();
+    await act(() => restartPagedList(qc, ['rows']));
 
     await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
-    expect(fetchPage.mock.calls.slice(before).map(([req]) => req.offset)).toEqual([0]);
+    expect(srv.offsets()).toEqual([0]);
     expect(result.current.total).toBe(5);
 
     act(() => result.current.loadMore());
     await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1', 'new2', 'new3']));
-    expect(fetchPage.mock.calls.slice(before).map(([req]) => req.offset)).toEqual([0, 2]);
+    expect(srv.offsets()).toEqual([0, 2]);
   });
 
-  it('restartPagedList and reset() restart a list that does not restart on invalidation', async () => {
-    let prefix = 'old';
-    const fetchPage = server(() => ({ prefix, total: 6 }));
-    const { qc, result } = setup(fetchPage, { scope: 'a' });
+  it('offers no Load more while the restarted first page is still loading', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { qc, result } = setup(srv);
+    await loadRows(result, 4);
 
-    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    srv.state.version = 'new';
+    srv.state.hold = true;
+    srv.fetchPage.mockClear();
+    act(() => { void restartPagedList(qc, ['rows']); });
+    await waitFor(() => expect(srv.offsets()).toEqual([0]));
+    expect(result.current.isFetching).toBe(true);
+
+    // A Load more now would append to the stale pages: it must do nothing.
     act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.items).toHaveLength(4));
+    expect(srv.offsets()).toEqual([0]);
 
-    prefix = 'mid';
-    let before = fetchPage.mock.calls.length;
+    srv.state.hold = false;
+    await srv.release();
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1', 'new2', 'new3']));
+    expect(srv.offsets()).toEqual([0, 2]);
+  });
+
+  it('a restart discards a first load that was still pending when the write happened', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    srv.state.hold = true;
+    const { qc, result } = setup(srv);
+    await waitFor(() => expect(srv.offsets()).toEqual([0]));
+
+    srv.state.version = 'new';
+    srv.state.hold = false;
     await act(() => restartPagedList(qc, ['rows']));
-    await waitFor(() => expect(ids(result.current.items)).toEqual(['mid0', 'mid1']));
-    expect(fetchPage.mock.calls.slice(before).map(([req]) => req.offset)).toEqual([0]);
+    await srv.release(); // the pre-write response arrives late
 
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    expect(srv.offsets()).toEqual([0, 0]);
+    expect(qc.getQueryState(['rows', 'a'])?.isInvalidated).toBe(false);
+  });
+
+  it('a restart discards a Load more that was still pending when the write happened', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { qc, result } = setup(srv);
+    await loadRows(result, 2);
+
+    srv.state.hold = true;
     act(() => result.current.loadMore());
-    await waitFor(() => expect(result.current.items).toHaveLength(4));
+    await waitFor(() => expect(srv.offsets()).toEqual([0, 2]));
 
-    prefix = 'new';
-    before = fetchPage.mock.calls.length;
+    srv.state.version = 'new';
+    srv.state.hold = false;
+    await act(() => restartPagedList(qc, ['rows']));
+    await srv.release();
+
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    expect(srv.offsets()).toEqual([0, 2, 0]);
+  });
+
+  it('regaining focus with stale data and several pages loaded restarts at offset 0', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { result } = setup(srv);
+    await loadRows(result, 4);
+
+    srv.state.version = 'new';
+    srv.fetchPage.mockClear();
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+
+    await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
+    expect(srv.offsets()).toEqual([0]);
+  });
+
+  it('regaining focus with fresh data requests nothing', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { result } = setup(srv, 'a', 60_000);
+    await loadRows(result, 4);
+
+    srv.fetchPage.mockClear();
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(srv.offsets()).toEqual([]);
+    expect(result.current.items).toHaveLength(4);
+  });
+
+  it('reset() restarts the list at offset 0', async () => {
+    const srv = server({ version: 'old', total: 6 });
+    const { result } = setup(srv);
+    await loadRows(result, 4);
+
+    srv.state.version = 'new';
+    srv.fetchPage.mockClear();
     await act(() => result.current.reset());
     await waitFor(() => expect(ids(result.current.items)).toEqual(['new0', 'new1']));
-    expect(fetchPage.mock.calls.slice(before).map(([req]) => req.offset)).toEqual([0]);
+    expect(srv.offsets()).toEqual([0]);
   });
 
   it('leaves plain (non-paged) queries under the same key intact when restarting', async () => {
-    const fetchPage = server(() => ({ prefix: 'r', total: 6 }));
-    const { qc, result } = setup(fetchPage, { scope: 'a' });
+    const srv = server({ version: 'r', total: 6 });
+    const { qc, result } = setup(srv);
     qc.setQueryData(['rows', 'plain'], { data: [{ id: 'x' }], meta: { total: 1 } });
 
-    await waitFor(() => expect(result.current.items).toHaveLength(2));
+    await loadRows(result, 4);
     await act(() => restartPagedList(qc, ['rows']));
     expect(qc.getQueryData(['rows', 'plain'])).toEqual({ data: [{ id: 'x' }], meta: { total: 1 } });
   });

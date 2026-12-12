@@ -5,14 +5,12 @@ import { ApiError } from '@/api/client';
 
 const useAccounts = vi.fn();
 const useEnvelopes = vi.fn();
-const useLedger = vi.fn();
 const useLedgerPages = vi.fn();
 const reconcileMutateAsync = vi.fn();
 
 vi.mock('@/hooks/use-feoh', () => ({
   useAccounts: (...args: unknown[]) => useAccounts(...args),
   useEnvelopes: (...args: unknown[]) => useEnvelopes(...args),
-  useLedger: (...args: unknown[]) => useLedger(...args),
   useLedgerPages: (...args: unknown[]) => useLedgerPages(...args),
   useReconcileAccount: () => ({ mutateAsync: reconcileMutateAsync, isPending: false }),
 }));
@@ -25,7 +23,6 @@ afterEach(() => {
   cleanup();
   useAccounts.mockReset();
   useEnvelopes.mockReset();
-  useLedger.mockReset();
   useLedgerPages.mockReset();
   reconcileMutateAsync.mockReset();
 });
@@ -60,8 +57,7 @@ function setup(opts: {
   const envelopes = opts.envelopes ?? [groceries];
   useAccounts.mockReturnValue({ data: { data: accounts }, isError: false, isLoading: false });
   useEnvelopes.mockReturnValue({ data: { data: envelopes }, isError: false, isLoading: false });
-  useLedger.mockReturnValue({ data: ledger, isError: false, isLoading: false });
-  useLedgerPages.mockReturnValue({ items: ledger.data, meta: ledger.meta, hasMore: false, loadMore: vi.fn() });
+  useLedgerPages.mockReturnValue({ items: ledger.data, meta: ledger.meta, hasMore: false, loadMore: vi.fn(), isFetching: false });
   return { accounts, ledger, envelopes };
 }
 
@@ -85,11 +81,15 @@ describe('AccountsPanel', () => {
     expect(screen.getAllByText('$250.00').length).toBeGreaterThan(0);
   });
 
-  it('requests the header balance with the same params as the ledger view\'s first page, so expanding reuses one cache entry', () => {
+  it('reads the header balance and the expanded ledger from one paged query', async () => {
     setup();
     render(<AccountsPanel />);
+    expect(useLedgerPages).toHaveBeenCalledWith('a1');
+    const headerCalls = useLedgerPages.mock.calls.length;
 
-    expect(useLedger).toHaveBeenCalledWith('a1', { limit: 50, offset: 0 });
+    fireEvent.click(screen.getByText('Checking'));
+    await screen.findByText('Market');
+    expect(useLedgerPages.mock.calls.slice(headerCalls).every(([id]) => id === 'a1')).toBe(true);
   });
 
   it('shows the Kassensturz button only on asset accounts', () => {

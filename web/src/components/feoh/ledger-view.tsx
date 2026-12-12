@@ -13,7 +13,7 @@ interface Props { accountId: string; }
 export default function LedgerView({ accountId }: Props) {
   const { t } = useTranslation();
   const { formatMoney, formatDate } = useFormatters();
-  const { items: entries, meta, hasMore, loadMore } = useLedgerPages(accountId);
+  const { items: entries, meta, hasMore, loadMore, isFetching } = useLedgerPages(accountId);
 
   return (
     <div className="space-y-2">
@@ -42,7 +42,7 @@ export default function LedgerView({ accountId }: Props) {
       </Table>
       {hasMore && (
         <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={loadMore}>
+          <Button variant="outline" size="sm" onClick={loadMore} disabled={isFetching}>
             {t('feoh.accounts.loadMore')}
           </Button>
         </div>

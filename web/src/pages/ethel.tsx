@@ -207,7 +207,7 @@ export default function EthelPage() {
 
       {assetsQuery.hasMore && (
         <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={assetsQuery.loadMore}>
+          <Button variant="outline" size="sm" onClick={assetsQuery.loadMore} disabled={assetsQuery.isFetching}>
             {t('ethel.loadMore')}
           </Button>
         </div>

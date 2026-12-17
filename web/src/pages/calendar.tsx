@@ -18,6 +18,7 @@ import { monthGrid } from '@/lib/calendar-grid';
 import { dayWindowInTimeZone, weekOfIso } from '@/lib/format';
 import { useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/use-calendar';
 import type { Event, EventOccurrence } from '@/lib/types';
+import { PageHeader } from '@/components/ui/page-header';
 
 const CalendarView = z.enum(['week', 'month']);
 
@@ -72,6 +73,7 @@ export default function CalendarPage() {
 
   return (
     <div className="space-y-4">
+      <PageHeader visuallyHidden title={t('nav.calendar')} />
       <div className="flex items-center justify-between">
         <div className="inline-flex rounded-lg border border-tan bg-card p-0.5">
           {(['week', 'month'] as const).map((v) => (

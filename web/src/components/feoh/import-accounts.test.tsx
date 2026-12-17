@@ -28,7 +28,7 @@ describe('ImportAccounts', () => {
     upsert.mockResolvedValue({});
     render(<ImportAccounts />);
     fireEvent.change(screen.getByLabelText('Source account id'), { target: { value: '7' } });
-    fireEvent.change(screen.getByLabelText('Feoh account'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Feoh account' }), { target: { value: 'a1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
     await waitFor(() => expect(upsert).toHaveBeenCalledWith({ sourceAccountId: '7', accountId: 'a1' }));
   });
@@ -39,7 +39,7 @@ describe('ImportAccounts', () => {
     upsert.mockRejectedValue(new Error('boom'));
     render(<ImportAccounts />);
     fireEvent.change(screen.getByLabelText('Source account id'), { target: { value: '7' } });
-    fireEvent.change(screen.getByLabelText('Feoh account'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Feoh account' }), { target: { value: 'a1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Map' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('boom', 'error'));
   });

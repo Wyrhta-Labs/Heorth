@@ -9,6 +9,7 @@ import type { Member, AvatarColor, MemberRole } from '@/lib/types';
 
 const MEMBER_ROLE_OPTIONS = ROLE_OPTIONS.filter((r): r is typeof ROLE_OPTIONS[number] & { value: MemberRole } => r.value !== 'admin');
 import type { CreateMemberInput } from '@/api/household';
+import { Select } from '@/components/ui/select';
 
 interface Props { member?: Member; onSubmit: (input: CreateMemberInput) => Promise<void>; onCancel: () => void; isLoading?: boolean; }
 
@@ -58,10 +59,9 @@ export default function MemberForm({ member, onSubmit, onCancel, isLoading }: Pr
       {!member && (
         <div className="space-y-1">
           <Label htmlFor="role">{t('settings.form.role')}</Label>
-          <select id="role" value={role} onChange={(e) => setRole(e.target.value as MemberRole)}
-            className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm">
+          <Select id="role" value={role} onChange={(e) => setRole(e.target.value as MemberRole)}>
             {MEMBER_ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{t(r.labelKey)}</option>)}
-          </select>
+          </Select>
         </div>
       )}
       {error && <p className="text-xs text-danger">{error}</p>}

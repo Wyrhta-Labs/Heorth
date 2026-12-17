@@ -106,6 +106,10 @@ function Dialog({ open, onOpenChange, children, className }: DialogProps) {
     const id = Symbol('dialog');
     openStack.push(id);
     const opener = openerRef.current;
+    // An opener that may be re-rendered as a different element while the
+    // dialog is open (e.g. a layout switch on rotation) names its successor
+    // with the same data-focus-key.
+    const focusKey = opener instanceof HTMLElement ? opener.dataset.focusKey : undefined;
     const panel = panelRef.current;
     if (panel && !panel.contains(document.activeElement)) {
       (focusableIn(panel)[0] ?? panel).focus();
@@ -137,6 +141,10 @@ function Dialog({ open, onOpenChange, children, className }: DialogProps) {
       const i = openStack.indexOf(id);
       if (i !== -1) openStack.splice(i, 1);
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      else if (focusKey) {
+        Array.from(document.querySelectorAll<HTMLElement>('[data-focus-key]'))
+          .find((el) => el.dataset.focusKey === focusKey)?.focus();
+      }
     };
   }, [open]);
 

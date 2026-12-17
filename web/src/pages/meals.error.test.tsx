@@ -34,6 +34,7 @@ describe('MealsPage error handling', () => {
     render(<MealsPage />);
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByText(/couldn.t load your meals/i)).toBeInTheDocument();
     // The tab chrome is not rendered in the error state.
     expect(screen.queryByRole('button', { name: 'Planner' })).not.toBeInTheDocument();

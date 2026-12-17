@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
@@ -115,7 +117,14 @@ export default function WeorcPage() {
   });
 
   const retry = retryOf(routinesQuery);
-  if (retry) return <ErrorState message={t('common.loadFailed')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('weorc.title')} subtitle={t('weorc.subtitle')} />
+        <ErrorState message={t('common.loadFailed')} onRetry={retry} />
+      </div>
+    );
+  }
 
   const routines = routinesQuery.data?.data ?? [];
 
@@ -150,15 +159,15 @@ export default function WeorcPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{t('weorc.title')}</h1>
-          <p className="text-sm text-muted">{t('weorc.subtitle')}</p>
-        </div>
-        <Button onClick={openCreate} disabled={!ready}>
-          <Plus className="h-4 w-4 mr-1" /> {t('weorc.newRoutine')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('weorc.title')}
+        subtitle={t('weorc.subtitle')}
+        actions={(
+          <Button onClick={openCreate} disabled={!ready}>
+            <Plus className="h-4 w-4 mr-1" /> {t('weorc.newRoutine')}
+          </Button>
+        )}
+      />
 
       {notice && <p className="text-sm text-ember">{notice}</p>}
 
@@ -267,7 +276,7 @@ function RoutineCard({ routine, expanded, onToggleHistory, onEdit, onDeactivate,
         </div>
         {expanded && (
           <ul className="zebra space-y-1 pt-2">
-            {history.length === 0 && <li className="text-xs text-muted">—</li>}
+            {history.length === 0 && <li><EmptyState compact title={t('weorc.noHistory')} /></li>}
             {history.map((occ) => (
               <li key={occ.id} className="rounded px-2 py-0.5 text-xs text-muted">
                 {occ.status === 'completed'

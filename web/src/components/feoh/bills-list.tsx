@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useFormatters } from '@/hooks/use-formatters';
 import OccurrenceStrip, { OverdueBadge } from '@/components/feoh/occurrence-strip';
 import type { RecurringBill } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface Props { bills: RecurringBill[]; onRemove: (id: string) => void; }
 
@@ -14,7 +15,7 @@ export default function BillsList({ bills, onRemove }: Props) {
     <div className="space-y-3">
       <div className="flex items-center justify-end"><OverdueBadge /></div>
       {bills.length === 0 ? (
-        <div className="text-sm text-ash py-4 text-center">{t('feoh.noRecurringBills')}</div>
+        <EmptyState compact className="items-center py-4 text-center" title={t('feoh.noRecurringBills')} />
       ) : (
         <ul className="zebra space-y-2">
           {bills.map((b) => (

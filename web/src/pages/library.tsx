@@ -3,8 +3,10 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { PageHeader } from '@/components/ui/page-header';
 import { ErrorState } from '@/components/ui/error-state';
+import { FilterBar } from '@/components/patterns/filter-bar';
 import { retryOf } from '@/lib/query-error';
 import { usePersistedState } from '@/hooks/use-persisted-state';
 import { useConnections, useLibraryItems } from '@/hooks/use-library';
@@ -17,6 +19,8 @@ import type { LibraryItem, LibraryMediaType, LibraryItemStatus, LibraryList } fr
 const TYPES: LibraryMediaType[] = ['book', 'ebook', 'movie', 'series'];
 const STATUSES: LibraryItemStatus[] = ['unread', 'reading', 'read', 'watching', 'watched'];
 const LISTS: LibraryList[] = ['later', 'favorites'];
+/** The server's page cap; the shelf loads one page. */
+const LIBRARY_LIMIT = 200;
 
 // A remembered filter is '' (all) or one of the options this page still offers.
 const filterOf = (opts: readonly string[]) => z.string().refine((v) => v === '' || opts.includes(v));
@@ -36,11 +40,18 @@ export default function LibraryPage() {
   const connectionsQuery = useConnections();
   const itemsQuery = useLibraryItems({
     mediaType: mediaType || undefined, status: status || undefined, list: list || undefined,
-    tag: undefined, limit: 200,
+    tag: undefined, limit: LIBRARY_LIMIT,
   });
   const retry = retryOf(connectionsQuery, itemsQuery);
 
-  if (retry) return <ErrorState message={t('library.loadError')} onRetry={retry} />;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('library.pageTitle')} />
+        <ErrorState message={t('library.loadError')} onRetry={retry} />
+      </div>
+    );
+  }
 
   const connections = connectionsQuery.data?.data ?? [];
   const allItems = itemsQuery.data?.data ?? [];
@@ -48,40 +59,60 @@ export default function LibraryPage() {
     i.title.toLowerCase().includes(q.toLowerCase()) ||
     i.creators.some((cr) => cr.toLowerCase().includes(q.toLowerCase()))) : allItems;
 
+  // The search runs over the loaded entries only (one request, at most
+  // LIBRARY_LIMIT), so the count says so, and says when the shelf holds more
+  // than were loaded. meta.total is the server's count for the same filters.
+  const loaded = allItems.length;
+  const serverTotal = itemsQuery.data?.meta.total ?? loaded;
+  const count = itemsQuery.data === undefined
+    ? undefined
+    : serverTotal > loaded
+      ? t('library.countCapped', { count: items.length, loaded, total: serverTotal })
+      : t('library.count', { count: items.length, loaded });
+
+  // The library has no paging: one request per filter set.
+  const resetFilters = () => {
+    setMediaType('');
+    setStatus('');
+    setList('');
+    setQ('');
+  };
+
   function dropdown<T extends LibraryMediaType | LibraryItemStatus | LibraryList>(
     value: string,
     set: (v: string) => void,
     opts: readonly T[],
+    label: string,
     allLabel: string,
     labelOf: (o: T) => string,
   ) {
     return (
-      <select
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        className="h-9 rounded-md border border-line-strong bg-surface px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-      >
+      <Select value={value} onChange={(e) => set(e.target.value)} aria-label={label} className="w-auto">
         <option value="">{allLabel}</option>
         {opts.map((o) => <option key={o} value={o}>{labelOf(o)}</option>)}
-      </select>
+      </Select>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('library.pageTitle')}</h1>
-        <Button onClick={() => setConnectOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('library.connect')}</Button>
-      </div>
+      <PageHeader
+        title={t('library.pageTitle')}
+        actions={<Button onClick={() => setConnectOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('library.connect')}</Button>}
+      />
 
       <ConnectionsPanel connections={connections} />
 
-      <div className="flex flex-wrap gap-2 items-center">
-        <Input placeholder={t('library.searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
-        {dropdown(mediaType, setMediaType, TYPES, t('library.filters.allTypes'), (o) => t(`library.mediaType.${o}`))}
-        {dropdown(status, setStatus, STATUSES, t('library.filters.allStatuses'), (o) => t(`library.status.${o}`))}
-        {dropdown(list, setList, LISTS, t('library.filters.allLists'), (o) => t(`library.list.${o}`))}
-      </div>
+      <FilterBar
+        search={{ value: q, onChange: setQ, label: t('library.searchPlaceholder'), placeholder: t('library.searchPlaceholder') }}
+        count={count}
+        onReset={resetFilters}
+        active={mediaType !== '' || status !== '' || list !== '' || q !== ''}
+      >
+        {dropdown(mediaType, setMediaType, TYPES, t('library.filters.typeLabel'), t('library.filters.allTypes'), (o) => t(`library.mediaType.${o}`))}
+        {dropdown(status, setStatus, STATUSES, t('library.filters.statusLabel'), t('library.filters.allStatuses'), (o) => t(`library.status.${o}`))}
+        {dropdown(list, setList, LISTS, t('library.filters.listLabel'), t('library.filters.allLists'), (o) => t(`library.list.${o}`))}
+      </FilterBar>
 
       <Shelf items={items} onOpen={setSelected} />
 

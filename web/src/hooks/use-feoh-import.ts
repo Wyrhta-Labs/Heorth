@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/lib/constants';
 import * as api from '@/api/feoh-import';
+import { restartPagedList } from '@/hooks/use-paged-list';
 
 export function useImportStatus() { return useQuery({ queryKey: QUERY_KEYS.importStatus, queryFn: () => api.getImportStatus() }); }
 export function useImportInbox(params: Parameters<typeof api.listInbox>[0] = { status: 'pending', limit: 50 }) {
@@ -17,7 +18,8 @@ function useInvalidateImport() {
     qc.invalidateQueries({ queryKey: QUERY_KEYS.importStatus });
     qc.invalidateQueries({ queryKey: QUERY_KEYS.transactions });
     qc.invalidateQueries({ queryKey: ['summary'] });
-    qc.invalidateQueries({ queryKey: ['ledger'] });
+    // A booked or reverted import changes balances: restart any ledger at offset 0.
+    void restartPagedList(qc, ['ledger']);
   };
 }
 

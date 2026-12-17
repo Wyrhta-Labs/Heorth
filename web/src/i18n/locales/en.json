@@ -7,7 +7,15 @@
     "cancel": "Cancel",
     "confirm": "Confirm",
     "loadFailed": "We couldn’t load this right now.",
-    "checkConnection": "Check your connection and try again."
+    "checkConnection": "Check your connection and try again.",
+    "actions": "Actions",
+    "sortBy": "Sort by",
+    "sortAscending": "ascending",
+    "sortDescending": "descending"
+  },
+  "filterBar": {
+    "clearFilter": "Clear filter: {{label}}",
+    "reset": "Reset"
   },
   "options": {
     "avatarColor": { "ember": "Ember", "taupe": "Taupe", "sage": "Sage", "sky": "Sky" },
@@ -241,6 +249,8 @@
     "mealPlanned": "Meal planned",
     "leftoversFreeText": "Leftovers (free text)",
     "leftovers": "Leftovers",
+    "notPlanned": "not planned",
+    "cellLabel": "{{day}}, {{slot}}: {{content}}",
     "listGenerated": "List generated",
     "loadError": "We couldn’t load your meals.",
     "loadMore": "Load more",
@@ -340,6 +350,7 @@
       "difference": "Difference: {{amount}}",
       "laterTransactions": "There are newer transactions - reconcile with today's date.",
       "loadMore": "Load more",
+      "noTransactions": "No transactions in this account yet.",
       "envelopeRequired": "Pick an envelope to book the difference into"
     },
     "import": {
@@ -450,7 +461,10 @@
       "removed": "Member removed",
       "removeLastAdminError": "Cannot remove the last admin",
       "removeFailed": "Failed to remove member",
-      "removeConfirm": "Remove {{name}}?"
+      "removeConfirm": "Remove {{name}}?",
+      "roleFor": "Role for {{name}}",
+      "editLabel": "Edit {{name}}",
+      "removeLabel": "Remove {{name}}"
     },
     "form": {
       "displayName": "Display name *",
@@ -474,6 +488,7 @@
       "headerName": "Name",
       "headerPrefix": "Prefix",
       "headerLastUsed": "Last used",
+      "revokeLabel": "Revoke {{name}}",
       "never": "Never",
       "created": "API key created",
       "revoked": "API key revoked",
@@ -496,7 +511,8 @@
       "staleHint": "Unused for 90 days, or never used 30 days after creation.",
       "headerCreated": "Created",
       "revokeConfirm": "Revoke {{member}}’s API key “{{name}}”? Whatever uses it stops working.",
-      "revokeLabel": "Revoke {{name}}"
+      "revokeLabel": "Revoke {{name}}",
+      "tableCaption": "API keys of {{name}}"
     },
     "connectionsPanel": {
       "title": "Connections",
@@ -522,7 +538,8 @@
       "consecutiveFailures": "Consecutive failures",
       "feedOk": "OK",
       "feedFailing": "Failing",
-      "none": "—"
+      "none": "—",
+      "noFeeds": "No feeds have synced yet."
     }
   },
   "library": {
@@ -530,10 +547,15 @@
     "connect": "Connect",
     "loadError": "We couldn’t load your library.",
     "searchPlaceholder": "Search title or author",
+    "count": "{{count}} of {{loaded}} loaded entries",
+    "countCapped": "{{count}} of {{loaded}} loaded entries (only the first {{loaded}} of {{total}} are loaded)",
     "filters": {
       "allTypes": "All types",
       "allStatuses": "All statuses",
-      "allLists": "All lists"
+      "allLists": "All lists",
+      "typeLabel": "Type",
+      "statusLabel": "Status",
+      "listLabel": "List"
     },
     "mediaType": {
       "book": "book",
@@ -599,6 +621,8 @@
     "title": "Ethel",
     "addAsset": "Add asset",
     "search": "Search assets",
+    "count_one": "{{count}} asset",
+    "count_other": "{{count}} assets",
     "filterAll": "All",
     "filterActive": "Active",
     "filterDecommissioned": "Decommissioned",
@@ -706,6 +730,7 @@
       "total": "Total",
       "perYear": "Per year",
       "linkExpense": "Link expense",
+      "kindLabel": "Cost type",
       "kind": {
         "purchase": "Purchase",
         "disposal": "Disposal",
@@ -778,6 +803,7 @@
     "comingUp": "Coming up",
     "routines": "Routines",
     "history": "History",
+    "noHistory": "Nothing done or skipped yet.",
     "nothingDue": "Nothing is due.",
     "complete": "Done",
     "confirmComplete": "Sure?",
@@ -788,6 +814,9 @@
     "anchorNone": "Not tied to a thing",
     "anchorAsset": "Asset",
     "anchorPlace": "Place",
+    "anchorLegend": "Tied to",
+    "anchorAssetPick": "Which asset",
+    "anchorPlacePick": "Which place",
     "modeFromCompletion": "Every {{count}} {{unit}} after it was last done",
     "modeFixed": "Every {{count}} {{unit}}, on a fixed schedule",
     "leadDays": "Show it this many days early",

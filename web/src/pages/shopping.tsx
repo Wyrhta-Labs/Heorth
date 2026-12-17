@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { PageHeader } from '@/components/ui/page-header';
 import ShoppingList from '@/components/meals/shopping-list';
 import OfflineBanner from '@/components/pwa/offline-banner';
 import { useOfflineShoppingList } from '@/hooks/use-offline-shopping-list';
@@ -20,7 +21,7 @@ export default function ShoppingPage() {
 
   return (
     <div className="space-y-4 max-w-md mx-auto">
-      <h3 className="font-serif text-2xl text-ink">{t('shopping.title')}</h3>
+      <PageHeader title={t('shopping.title')} />
       <OfflineBanner isOffline={isOffline} dataAsOf={dataAsOf} pendingCount={pendingCount} />
       <ShoppingList
         items={items}

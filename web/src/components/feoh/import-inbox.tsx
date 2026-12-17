@@ -9,8 +9,9 @@ import { useEnvelopes, useAccounts } from '@/hooks/use-feoh';
 import { useImportInbox, useImportAccounts, useConfirmInboxRow, useDismissInboxRow } from '@/hooks/use-feoh-import';
 import type { ImportedTransaction } from '@/lib/types';
 import { ApiError } from '@/api/client';
+import { EntityList, ListRow } from '@/components/patterns/entity-list';
+import { Select } from '@/components/ui/select';
 
-const selectClass = 'h-9 w-full rounded-md border border-tan bg-card px-3 text-sm';
 
 /**
  * The shared `formatMoney` is fixed to the household's display currency; an
@@ -62,46 +63,49 @@ function InboxRow({ row, householdCurrency, mappedAccountId }: { row: ImportedTr
   };
 
   return (
-    <li className="rounded-md border border-tan p-3 space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <div className="font-medium">{row.payee}</div>
-          <div className="text-xs text-muted">{formatDate(row.date)}{row.memo ? ` · ${row.memo}` : ''}</div>
-        </div>
+    <ListRow
+      wrap
+      className="items-baseline gap-2 border-tan bg-transparent p-3"
+      primary={<span className="font-medium">{row.payee}</span>}
+      secondary={<>{formatDate(row.date)}{row.memo ? ` · ${row.memo}` : ''}</>}
+      trailing={(
         <div className="flex items-center gap-2">
           <Badge variant="outline">{t(`feoh.import.inbox.${row.direction}`)}</Badge>
           <span className="font-mono">{row.direction === 'out' ? '−' : '+'}{formatAmount(row.amount, row.currency, localeCode)}</span>
         </div>
-      </div>
-      {foreign && (
-        <p className="text-sm text-warning">{t('feoh.import.inbox.foreignCurrency', { currency: row.currency, household: householdCurrency })}</p>
       )}
-      {!foreign && unmapped && (
-        <p className="text-sm text-warning">{t('feoh.import.inbox.unmapped', { source: row.sourceAccountId })}</p>
-      )}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-        <div className="space-y-1">
-          <Label htmlFor={`env-${row.id}`}>{t('feoh.import.inbox.envelope')}</Label>
-          <select id={`env-${row.id}`} className={selectClass} value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)} disabled={foreign}>
-            <option value="">{t('feoh.import.inbox.pickEnvelope')}</option>
-            {envelopes.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
-          </select>
-        </div>
-        {unmapped && !foreign && (
-          <div className="space-y-1">
-            <Label htmlFor={`acc-${row.id}`}>{t('feoh.import.inbox.account')}</Label>
-            <select id={`acc-${row.id}`} className={selectClass} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">{t('feoh.import.inbox.pickAccount')}</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-          </div>
+    >
+      <div className="space-y-2">
+        {foreign && (
+          <p className="text-sm text-warning">{t('feoh.import.inbox.foreignCurrency', { currency: row.currency, household: householdCurrency })}</p>
         )}
-        <div className="flex gap-2">
-          <Button size="sm" onClick={book} disabled={!canBook || confirm.isPending}>{t('feoh.import.inbox.book')}</Button>
-          <Button size="sm" variant="outline" onClick={dismissRow} disabled={dismiss.isPending}>{t('feoh.import.inbox.dismiss')}</Button>
+        {!foreign && unmapped && (
+          <p className="text-sm text-warning">{t('feoh.import.inbox.unmapped', { source: row.sourceAccountId })}</p>
+        )}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+          <div className="space-y-1">
+            <Label htmlFor={`env-${row.id}`}>{t('feoh.import.inbox.envelope')}</Label>
+            <Select id={`env-${row.id}`} value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)} disabled={foreign}>
+              <option value="">{t('feoh.import.inbox.pickEnvelope')}</option>
+              {envelopes.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
+            </Select>
+          </div>
+          {unmapped && !foreign && (
+            <div className="space-y-1">
+              <Label htmlFor={`acc-${row.id}`}>{t('feoh.import.inbox.account')}</Label>
+              <Select id={`acc-${row.id}`} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+                <option value="">{t('feoh.import.inbox.pickAccount')}</option>
+                {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </Select>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Button size="sm" onClick={book} disabled={!canBook || confirm.isPending}>{t('feoh.import.inbox.book')}</Button>
+            <Button size="sm" variant="outline" onClick={dismissRow} disabled={dismiss.isPending}>{t('feoh.import.inbox.dismiss')}</Button>
+          </div>
         </div>
       </div>
-    </li>
+    </ListRow>
   );
 }
 
@@ -115,15 +119,15 @@ export default function ImportInbox({ householdCurrency }: Props) {
   return (
     <div className="space-y-3">
       <h4 className="font-medium">{t('feoh.import.inbox.title')}</h4>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted">{t('feoh.import.inbox.empty')}</p>
-      ) : (
-        <ul className="zebra space-y-2">
-          {rows.map((row) => (
-            <InboxRow key={row.id} row={row} householdCurrency={householdCurrency} mappedAccountId={accountFor.get(row.sourceAccountId)} />
-          ))}
-        </ul>
-      )}
+      <EntityList
+        items={rows}
+        getKey={(row) => row.id}
+        empty={{ compact: true, title: t('feoh.import.inbox.empty') }}
+        className="space-y-2"
+        renderItem={(row) => (
+          <InboxRow row={row} householdCurrency={householdCurrency} mappedAccountId={accountFor.get(row.sourceAccountId)} />
+        )}
+      />
     </div>
   );
 }

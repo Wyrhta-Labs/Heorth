@@ -13,6 +13,8 @@ import type { GewritElement, GewritLink } from '@/lib/types';
 import LinkDocumentDialog from './link-document-dialog';
 import PreviewDialog from './preview-dialog';
 import { useGewritError } from './use-gewrit-error';
+import { EmptyState } from '@/components/ui/empty-state';
+import { EntityList, ListRow } from '@/components/patterns/entity-list';
 
 /** Gewrit's panel on an asset or place (ADR 0017). Renders nothing unless the
  *  deployment has Gewrit on. Write actions are not hidden by role — the server
@@ -44,32 +46,33 @@ export default function DocumentsPanel({ element }: { element: GewritElement }) 
             {list.data.meta.staleReason === 'auth' ? t('gewrit.errors.PROVIDER_AUTH') : t('gewrit.stale')}
           </p>
         )}
-        {list.isSuccess && links.length === 0 && <p className="text-muted">{t('gewrit.empty')}</p>}
+        {list.isSuccess && links.length === 0 && <EmptyState compact title={t('gewrit.empty')} />}
         {LINK_ROLES.map((role) => {
           const group = links.filter((l) => l.role === role);
           if (group.length === 0) return null;
           return (
             <div key={role} className="space-y-1">
               <p className="text-xs font-medium uppercase text-muted">{t(`gewrit.roles.${role}`)}</p>
-              <ul className="zebra space-y-1">
-                {group.map((l) => (
-                  <li key={l.id} className="rounded px-2 py-1">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewing(l)}
-                      className={cn('w-full text-left', l.document.status === 'missing' && 'opacity-50')}
-                    >
-                      <span className="font-medium">{l.document.title}</span>
-                      <span className="block text-xs text-muted">
+              <EntityList
+                items={group}
+                getKey={(l) => l.id}
+                renderItem={(l) => (
+                  <ListRow
+                    className="rounded border-0 bg-transparent px-2 py-1"
+                    onClick={() => setPreviewing(l)}
+                    bodyClassName={cn(l.document.status === 'missing' && 'opacity-50')}
+                    primary={<span className="font-medium">{l.document.title}</span>}
+                    secondary={(
+                      <>
                         {l.document.status === 'missing'
                           ? t('gewrit.missing')
                           : [l.document.documentType, l.document.correspondent, l.document.createdOn && formatDate(l.document.createdOn)].filter(Boolean).join(' · ')}
-                      </span>
-                      {l.note && <span className="block text-xs">{l.note}</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                        {l.note && <span className="block text-fg">{l.note}</span>}
+                      </>
+                    )}
+                  />
+                )}
+              />
             </div>
           );
         })}

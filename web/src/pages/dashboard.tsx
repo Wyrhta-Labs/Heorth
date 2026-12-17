@@ -12,6 +12,7 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { useHouseholdZone, useHouseholdToday } from '@/hooks/use-household-zone';
 import { focusDay } from '@/lib/day-focus';
 import { addDaysIso } from '@/lib/format';
+import { PageHeader } from '@/components/ui/page-header';
 
 /**
  * "This week": the week strip, and below it one focused day — today unless a
@@ -45,6 +46,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <PageHeader visuallyHidden title={t('nav.homeTitle')} />
       <DayStrip selected={day} onSelect={select} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

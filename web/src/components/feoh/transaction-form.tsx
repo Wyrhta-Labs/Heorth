@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Account, Envelope } from '@/lib/types';
 import type { TransactionInput } from '@/api/feoh';
+import { Select } from '@/components/ui/select';
 
 interface Props {
   accounts: Account[];
@@ -69,17 +70,15 @@ export default function TransactionForm({ accounts, envelopes, onSubmit, onCance
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1">
           <Label htmlFor="envelope">{t('feoh.form.envelope')}</Label>
-          <select id="envelope" value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)}
-            className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm">
+          <Select id="envelope" value={envelopeId} onChange={(e) => setEnvelopeId(e.target.value)}>
             {envelopes.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
-          </select>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor="account">{t('feoh.form.paidFrom')}</Label>
-          <select id="account" value={accountId} onChange={(e) => setAccountId(e.target.value)}
-            className="h-9 w-full rounded-md border border-tan bg-card px-3 text-sm">
+          <Select id="account" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
+          </Select>
         </div>
       </div>
       <div className="space-y-1">

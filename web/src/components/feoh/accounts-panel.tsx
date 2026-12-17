@@ -4,9 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { SectionTitle, toneCard } from '@/components/ui/section-tone';
 import { Button } from '@/components/ui/button';
-import { useAccounts, useLedger } from '@/hooks/use-feoh';
+import { useAccounts, useLedgerPages } from '@/hooks/use-feoh';
 import { useFormatters } from '@/hooks/use-formatters';
-import { LEDGER_PAGE_SIZE } from '@/lib/constants';
 import LedgerView from '@/components/feoh/ledger-view';
 import ReconcileDialog from '@/components/feoh/reconcile-dialog';
 import type { Account } from '@/lib/types';
@@ -20,13 +19,11 @@ interface RowProps {
 function AccountRow({ account, expanded, onToggle }: RowProps) {
   const { t } = useTranslation();
   const { formatMoney } = useFormatters();
-  // Read the ledger meta's endBalance for the header. Deliberately requests
-  // the SAME { limit, offset } as LedgerView's first page (below) so the two
-  // share one react-query cache entry: expanding the row does not trigger a
-  // second network request, and this row's own periodic re-renders are
-  // covered by useLedger's staleTime.
-  const ledgerQuery = useLedger(account.id, { limit: LEDGER_PAGE_SIZE, offset: 0 });
-  const endBalance = ledgerQuery.data?.meta.endBalance;
+  // The header balance and the expanded LedgerView read ONE paged query, so
+  // they share its offset-0 request and cache entry: expanding the row sends
+  // nothing while this page is fresh, and a reconciliation reloads it once.
+  const { meta: ledgerMeta } = useLedgerPages(account.id);
+  const endBalance = ledgerMeta?.endBalance;
   const [reconcileOpen, setReconcileOpen] = useState(false);
 
   return (

@@ -18,7 +18,7 @@ vi.mock('@/api/auth', () => ({
 }));
 
 import {
-  listTasks, listAvailableLists, getAllowlist, setAllowlist, setHouseholdList,
+  listTasks, completeTask, listAvailableLists, getAllowlist, setAllowlist, setHouseholdList,
 } from '@/api/tasks';
 import { whoami } from '@/api/auth';
 import TasksPage from './tasks';
@@ -57,6 +57,50 @@ beforeEach(() => {
 });
 
 describe('TasksPage list settings', () => {
+  it('keeps exactly one h1 when the task list fails to load', async () => {
+    mocked(listTasks).mockRejectedValue(new Error('down'));
+    renderWithProviders(<TasksPage />);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tasks');
+  });
+
+  it('gives the completion checkbox (only) a 44px hit area on touch', async () => {
+    mocked(listTasks).mockResolvedValue({ data: [
+      { id: 't1', title: 'Water plants', dueAt: null, listName: null },
+    ], meta: { total: 1 } });
+    renderWithProviders(<TasksPage />);
+    const box = await screen.findByRole('checkbox', { name: /water plants/i });
+    const target = box.closest('[data-touch-target]')!;
+    expect(target).toHaveClass('pointer-coarse:size-11');
+    // 44px box, 16px checkbox: 12px horizontal offsets match the row's 12px
+    // padding and 12px gap, so the hit area stops at the title (no -m-3.5).
+    expect(target).toHaveClass('pointer-coarse:-mx-3');
+    expect(target.className).not.toMatch(/pointer-coarse:-m(x|r)?-3\.5/);
+    expect(target.closest('li')).toHaveClass('gap-3', 'px-3');
+    // The title is not part of the completion target.
+    expect(screen.getByText('Water plants').closest('label')).toBeNull();
+  });
+
+  it('completes a task from its checkbox only: tapping the title does nothing', async () => {
+    mocked(listTasks).mockResolvedValue({ data: [
+      { id: 't1', title: 'Water plants', dueAt: null, listName: null },
+    ], meta: { total: 1 } });
+    mocked(completeTask).mockResolvedValue({ data: { id: 't1' } });
+    renderWithProviders(<TasksPage />);
+    await userEvent.click(await screen.findByText('Water plants'));
+    expect(completeTask).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /water plants/i }));
+    await waitFor(() => expect(completeTask).toHaveBeenCalledTimes(1));
+    expect(mocked(completeTask).mock.calls[0]![0]).toBe('t1');
+  });
+
+  it('renders exactly one h1, through PageHeader', async () => {
+    renderWithProviders(<TasksPage />);
+    await waitFor(() => expect(listTasks).toHaveBeenCalled());
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   it('submits the full desired selection, provider-tagged', async () => {
     mocked(listAvailableLists).mockResolvedValue({ data: [
       { provider: 'google', id: 'g-1', name: 'Groceries', enabled: true },

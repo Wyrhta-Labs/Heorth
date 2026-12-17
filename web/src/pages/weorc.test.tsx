@@ -33,7 +33,7 @@ const listing = (...rows: unknown[]) => ({ data: rows, meta: { total: rows.lengt
 // appearance: if a future change conditionally added error styling for
 // `projectionError`, the affected row's class attribute would stop matching
 // this literal and the assertions below would fail.
-const ROW_CLASS = 'flex items-center justify-between gap-3 rounded-md border border-tan bg-card px-3 py-2';
+const ROW_CLASS = 'flex flex-wrap items-center gap-3 rounded-md border px-3 py-2 pointer-coarse:min-h-11 border-tan bg-card';
 
 function renderWeorc() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -74,6 +74,19 @@ describe('the Weorc page', () => {
     renderWeorc();
     await screen.findByText('Put the bins out');
     expect(within(screen.getByTestId('due-now')).getByText('Put the bins out')).toBeInTheDocument();
+  });
+
+  it('keeps exactly one h1 when the routines fail to load', async () => {
+    vi.mocked(api.listRoutines).mockRejectedValue(new Error('down'));
+    renderWeorc();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('renders exactly one h1, through PageHeader', async () => {
+    vi.mocked(api.listRoutines).mockResolvedValue(listing() as never);
+    renderWeorc();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   it('puts lead-window work under "Coming up", NOT under "Due now"', async () => {
@@ -210,8 +223,8 @@ describe('the Weorc page', () => {
     } as never);
     renderWeorc();
     await userEvent.click(await screen.findByRole('button', { name: /edit/i }));
-    await userEvent.clear(screen.getByLabelText(/every/i));
-    await userEvent.type(screen.getByLabelText(/every/i), '2');
+    await userEvent.clear(screen.getByRole('spinbutton', { name: 'Every' }));
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Every' }), '2');
     await userEvent.click(screen.getByRole('button', { name: /save/i }));
     expect(await screen.findByText(/applies from the next time it comes round/i)).toBeInTheDocument();
   });

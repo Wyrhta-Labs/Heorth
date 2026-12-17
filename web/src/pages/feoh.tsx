@@ -17,6 +17,7 @@ import ImportInbox from '@/components/feoh/import-inbox';
 import ImportRules from '@/components/feoh/import-rules';
 import ImportAccounts from '@/components/feoh/import-accounts';
 import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
 import { retryOf } from '@/lib/query-error';
 import { useSummary, useEnvelopes, useAccounts, useBills, useRecordTransaction, useDeleteBill } from '@/hooks/use-feoh';
 import { useImportStatus, useTriggerSync } from '@/hooks/use-feoh-import';
@@ -66,10 +67,10 @@ export default function FeohPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="font-serif text-2xl text-ink">Feoh</h3>
-        <Button onClick={() => setTxOpen(true)}><Plus className="h-4 w-4" /> {t('feoh.newTransaction')}</Button>
-      </div>
+      <PageHeader
+        title={t('nav.feoh')}
+        actions={<Button onClick={() => setTxOpen(true)}><Plus className="h-4 w-4" /> {t('feoh.newTransaction')}</Button>}
+      />
 
       {retry ? (
         <ErrorState message={t('feoh.loadError')} onRetry={retry} />

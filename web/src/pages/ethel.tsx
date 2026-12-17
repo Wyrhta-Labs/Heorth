@@ -1,20 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import { ErrorState } from '@/components/ui/error-state';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { CheckboxRow } from '@/components/ui/checkbox-row';
+import { FilterBar } from '@/components/patterns/filter-bar';
 import { retryOf } from '@/lib/query-error';
 import { cn } from '@/lib/utils';
-import { ETHEL_PAGE_SIZE } from '@/lib/constants';
 import { shadeFor, toneCard } from '@/components/ui/section-tone';
 import { useFormatters } from '@/hooks/use-formatters';
 import { usePersistedState } from '@/hooks/use-persisted-state';
-import { useEthelAssets, useCreateAsset, usePlaces } from '@/hooks/use-ethel';
+import { useEthelAssetPages, useCreateAsset, usePlaces } from '@/hooks/use-ethel';
 import AssetForm from '@/components/ethel/asset-form';
 import AssetDetail from '@/components/ethel/asset-detail';
 import PlacePicker from '@/components/ethel/place-picker';
@@ -44,19 +46,11 @@ export default function EthelPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [placesOpen, setPlacesOpen] = useState(false);
   const [selected, setSelected] = useState<EthelAsset | null>(null);
-  const [offset, setOffset] = useState(0);
-  const [assets, setAssets] = useState<EthelAsset[]>([]);
-  // Offsets already folded into `assets` — guards against re-appending the same
-  // page when this query re-renders with unchanged data (we accumulate rather
-  // than replace). Same idiom as LedgerView.
-  const appendedOffsets = useRef<Set<number>>(new Set());
-  const lastDataUpdatedAt = useRef(0);
 
-  // `limit` stays at ETHEL_PAGE_SIZE (the server caps it at 100 and 400s
-  // anything above); "load more" walks `offset` forward. Search and the status
-  // filter are SERVER-side: a client-side filter would only ever search the
-  // pages already loaded.
-  const assetsQuery = useEthelAssets({
+  // Search and the status filter are SERVER-side: a client-side filter would
+  // only ever search the pages already loaded. Paging (ETHEL_PAGE_SIZE per
+  // request, within the server's cap of 100) lives in useEthelAssetPages.
+  const assetsQuery = useEthelAssetPages({
     status: status || undefined,
     q: q || undefined,
     placeId: placeId ?? undefined,
@@ -68,13 +62,14 @@ export default function EthelPage() {
     // sent as 'false', so the query string carries no dead params.
     hasFacility: hasFacility ? 'true' : undefined,
     servesPlaceId: servesPlaceId ?? undefined,
-    limit: ETHEL_PAGE_SIZE,
-    offset,
   });
+  const assets = assetsQuery.items;
   const createAsset = useCreateAsset();
   const placesQuery = usePlaces();
   const places = placesQuery.data?.data ?? [];
-  const retry = retryOf(assetsQuery);
+  // Retrying restarts the list at offset 0: after a failed load the loaded
+  // pages may be stale, so appending to them could duplicate or skip rows.
+  const retry = retryOf({ isError: assetsQuery.isError, refetch: assetsQuery.reset });
 
   // A remembered place may have been deleted since: once the places are
   // known, drop it (and the toggle that only makes sense with a place)
@@ -87,54 +82,14 @@ export default function EthelPage() {
     }
   }, [placesQuery.isSuccess, places, placeId, setPlaceId, setIncludeDescendants]);
 
-  // A changed filter is a different result set: drop the accumulated pages and
-  // restart at the top rather than paging into a list that no longer matches.
-  useEffect(() => {
-    setAssets([]);
-    appendedOffsets.current = new Set();
-    lastDataUpdatedAt.current = 0;
-    setOffset(0);
-  }, [status, q, placeId, includeDescendants, hasFacility, servesPlaceId]);
-
-  useEffect(() => {
-    const data = assetsQuery.data;
-    if (!data) return;
-    const pageOffset = data.meta.offset ?? 0;
-    const updatedAt = assetsQuery.dataUpdatedAt;
-    const isRefetch = updatedAt > lastDataUpdatedAt.current;
-
-    if (appendedOffsets.current.has(pageOffset)) {
-      if (!isRefetch) return; // Unchanged re-render of already-folded data.
-
-      if (pageOffset === 0) {
-        // Invalidation refetch of the page at the top (create / decommission /
-        // delete all invalidate the ethel key): replace it in place.
-        appendedOffsets.current = new Set([0]);
-        setAssets(data.data);
-        lastDataUpdatedAt.current = updatedAt;
-        return;
-      }
-
-      // Invalidation landed on a LATER page, i.e. the user had loaded more when
-      // a mutation hit. Patching mid-list would either drop earlier rows or
-      // desync the offset math (a create can shift every row, since the list is
-      // sorted by name), so restart at the top. Bookkeeping is updated BEFORE
-      // setOffset so the page-0 fetch it triggers reads as a first-time load.
-      appendedOffsets.current = new Set();
-      lastDataUpdatedAt.current = updatedAt;
-      setAssets([]);
-      setOffset(0);
-      return;
-    }
-
-    appendedOffsets.current.add(pageOffset);
-    setAssets((prev) => (pageOffset === 0 ? data.data : [...prev, ...data.data]));
-    lastDataUpdatedAt.current = updatedAt;
-  }, [assetsQuery.data, assetsQuery.dataUpdatedAt]);
-
-  if (retry) return <ErrorState message={t('common.loadFailed')} onRetry={retry} />;
-
-  const meta = assetsQuery.data?.meta;
+  if (retry) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={t('ethel.title')} />
+        <ErrorState message={t('common.loadFailed')} onRetry={retry} />
+      </div>
+    );
+  }
 
   // Prefer the freshly refetched row over the plain `selected` snapshot, so
   // the open detail view picks up server-side changes (e.g. decommission)
@@ -151,6 +106,25 @@ export default function EthelPage() {
     }
   };
 
+  // The filters that reach the request (and so the usePagedList scope).
+  // includeDescendants is only sent with a place, so a remembered toggle
+  // without one changes nothing on the server.
+  const requestFiltered = status !== '' || q !== '' || placeId !== null || hasFacility || servesPlaceId !== null;
+  const filtered = requestFiltered || includeDescendants;
+  // Back to the unfiltered list from offset 0. Clearing a filter that reaches
+  // the request is a new usePagedList scope, which restarts on entry; when
+  // the request does not change (only unsent search text or an orphaned
+  // toggle was cleared) the scope stays, so restart it here.
+  const resetFilters = () => {
+    setStatus('');
+    setQ('');
+    setPlaceId(null);
+    setIncludeDescendants(false);
+    setHasFacility(false);
+    setServesPlaceId(null);
+    if (!requestFiltered) void assetsQuery.reset();
+  };
+
   const filterLabel = (s: (typeof STATUS_FILTERS)[number]) => {
     if (s === 'active') return t('ethel.filterActive');
     if (s === 'decommissioned') return t('ethel.filterDecommissioned');
@@ -159,16 +133,35 @@ export default function EthelPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{t('ethel.title')}</h1>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setPlacesOpen(true)}>{t('ethel.places.manage')}</Button>
-          <Button onClick={() => setFormOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('ethel.addAsset')}</Button>
-        </div>
-      </div>
+      <PageHeader
+        title={t('ethel.title')}
+        actions={(
+          <>
+            <Button variant="outline" onClick={() => setPlacesOpen(true)}>{t('ethel.places.manage')}</Button>
+            <Button onClick={() => setFormOpen(true)}><Plus className="h-4 w-4 mr-1" /> {t('ethel.addAsset')}</Button>
+          </>
+        )}
+      />
 
-      <div className="flex flex-wrap gap-2 items-center">
-        <Input placeholder={t('ethel.search')} value={q} onChange={(e) => setQ(e.target.value)} className="w-56" />
+      <FilterBar
+        // Debounced: the server is asked once typing pauses, not per keystroke.
+        // The term is part of the query key, so a new term starts at offset 0.
+        search={{ value: q, onChange: setQ, label: t('ethel.search'), placeholder: t('ethel.search') }}
+        // The server's total for the current filters, not the loaded rows -
+        // and only once a page for this scope has arrived (a paused offline
+        // first load has no meta, and must not read as "0 assets").
+        count={assetsQuery.meta ? t('ethel.count', { count: assetsQuery.meta.total }) : undefined}
+        onReset={resetFilters}
+        active={filtered}
+        // The "serves place" chip is both the statement that the filter is on
+        // and the way out of it, so a member who followed the link from the
+        // place manager is not stranded in a filtered list.
+        chips={servesPlaceId ? [{
+          id: 'servesPlace',
+          label: `${t('ethel.places.servingThis')}: ${placePath(places, servesPlaceId)}`,
+          onClear: () => setServesPlaceId(null),
+        }] : []}
+      >
         <div className="flex gap-1">
           {STATUS_FILTERS.map((s) => (
             <button
@@ -199,42 +192,26 @@ export default function EthelPage() {
             label={t('ethel.places.place')}
           />
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={includeDescendants}
-            // Disabled without a place: the server 400s
-            // includeDescendants-without-placeId, so the UI must not be able
-            // to send it.
-            disabled={!placeId}
-            onChange={(e) => setIncludeDescendants(e.target.checked)}
-          />
-          {t('ethel.places.includeContents')}
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={hasFacility}
-            onChange={(e) => setHasFacility(e.target.checked)}
-          />
-          {t('ethel.filterFacilities')}
-        </label>
-        {servesPlaceId && (
-          // Clicking it clears the filter: the chip is both the statement that
-          // the filter is on and the way out of it, so a member who followed
-          // the link from the place manager is not stranded in a filtered list.
-          <button
-            type="button"
-            onClick={() => setServesPlaceId(null)}
-            className="rounded-full bg-ember px-3 py-1 text-sm font-medium text-on-primary"
-          >
-            {t('ethel.places.servingThis')}: {placePath(places, servesPlaceId)} ×
-          </button>
-        )}
-      </div>
+        <CheckboxRow
+          rowClassName="items-center gap-2"
+          label={t('ethel.places.includeContents')}
+          checked={includeDescendants}
+          // Disabled without a place: the server 400s
+          // includeDescendants-without-placeId, so the UI must not be able
+          // to send it.
+          disabled={!placeId}
+          onChange={(e) => setIncludeDescendants(e.target.checked)}
+        />
+        <CheckboxRow
+          rowClassName="items-center gap-2"
+          label={t('ethel.filterFacilities')}
+          checked={hasFacility}
+          onChange={(e) => setHasFacility(e.target.checked)}
+        />
+      </FilterBar>
 
       {assets.length === 0 ? (
-        <p className="text-muted py-8 text-center">{t('ethel.empty')}</p>
+        <EmptyState title={t('ethel.empty')} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {assets.map((asset) => (
@@ -254,9 +231,9 @@ export default function EthelPage() {
         </div>
       )}
 
-      {meta && meta.total > assets.length && (
+      {assetsQuery.hasMore && (
         <div className="flex justify-center">
-          <Button variant="outline" size="sm" onClick={() => setOffset((o) => o + ETHEL_PAGE_SIZE)}>
+          <Button variant="outline" size="sm" onClick={assetsQuery.loadMore} disabled={assetsQuery.isFetching}>
             {t('ethel.loadMore')}
           </Button>
         </div>

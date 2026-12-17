@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { useSyncConnection, useDeleteConnection, useImportFile } from '@/hooks/use-library';
 import { useFormatters } from '@/hooks/use-formatters';
 import type { LibraryConnection } from '@/lib/types';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const STATUS_KEYS: Record<LibraryConnection['status'], 'active' | 'needsReauth' | 'error'> = {
   active: 'active',
@@ -40,7 +41,7 @@ export default function ConnectionsPanel({ connections }: { connections: Library
     }
   };
 
-  if (connections.length === 0) return <p className="text-muted">{t('library.connections.noneYet')}</p>;
+  if (connections.length === 0) return <EmptyState compact title={t('library.connections.noneYet')} />;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">

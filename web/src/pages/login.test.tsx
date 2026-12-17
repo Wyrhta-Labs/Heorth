@@ -23,6 +23,11 @@ async function signIn() {
 }
 
 describe('LoginPage redirect', () => {
+  it('has exactly one h1 without PageHeader (outside the shell)', () => {
+    render(<LoginPage />);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
   beforeEach(() => { navigate.mockClear(); login.mockClear(); search = {}; });
 
   it('navigates to the guard-captured deep link after login', async () => {

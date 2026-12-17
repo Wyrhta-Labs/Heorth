@@ -9,6 +9,7 @@ import {
   useUnskipOccurrence, useUnlinkOccurrence, useOverrideOccurrence,
 } from '@/hooks/use-feoh';
 import type { OccurrenceEntry, OccurrenceStatus } from '@/lib/types';
+import { Select } from '@/components/ui/select';
 
 const STATUS_VARIANT: Record<OccurrenceStatus, 'default' | 'success' | 'warning' | 'destructive' | 'secondary'> = {
   planned: 'default',
@@ -99,17 +100,17 @@ export default function OccurrenceStrip({ billId }: Props) {
 
           {bookingDueDate === o.dueDate && (
             <div className="flex items-center gap-1 pt-1">
-              <select
+              <Select
                 aria-label={t('feoh.occurrences.pickTransaction')}
                 value={pickedTx}
                 onChange={(e) => setPickedTx(e.target.value)}
-                className="h-8 rounded-md border border-tan bg-card px-2 text-xs"
+                className="h-8 w-auto px-2 text-xs"
               >
                 <option value="">—</option>
                 {transactions.map((tx) => (
                   <option key={tx.id} value={tx.id}>{tx.date} · {tx.payee} · {tx.amount}</option>
                 ))}
-              </select>
+              </Select>
               <Button size="sm" onClick={() => confirmBooking(o)}>{t('common.confirm')}</Button>
             </div>
           )}
